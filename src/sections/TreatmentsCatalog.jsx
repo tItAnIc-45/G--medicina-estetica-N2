@@ -1,11 +1,19 @@
 import { useState } from "react";
-import { Clock, Eye, Sparkles } from "lucide-react";
+import { Clock, Eye, Search, Sparkles, X } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import {
   AESTHETIC_OBJECTIVES,
   TREATMENT_CATEGORIES,
   TREATMENTS,
 } from "@/data/treatments";
+
+function normalizeText(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
 
 /**
  * Catálogo filtrable por categoría y objetivo estético con modal "Ver detalles".
@@ -17,23 +25,42 @@ export function TreatmentsCatalog({
   onSelectObjective,
   onRequestEvaluation,
 }) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [activeTreatment, setActiveTreatment] = useState(null);
+
+  const hideSearchIcon = isSearchFocused || searchQuery.length > 0;
+
+  const normalizedQuery = normalizeText(searchQuery);
 
   const filteredTreatments = TREATMENTS.filter((item) => {
     const matchCategory =
       selectedCategory === "Todas" || item.category === selectedCategory;
     const matchObjective =
       selectedObjective === "Todos" || item.objective === selectedObjective;
-    return matchCategory && matchObjective;
+    const matchSearch =
+      normalizedQuery === "" ||
+      [
+        item.title,
+        item.summary,
+        item.objective,
+        item.details?.whatItIs,
+        item.details?.basicCare,
+      ].some((field) => normalizeText(field).includes(normalizedQuery));
+
+    return matchCategory && matchObjective && matchSearch;
   });
 
   const handleResetFilters = () => {
     onSelectCategory("Todas");
     onSelectObjective("Todos");
+    setSearchQuery("");
   };
 
   const hasActiveFilter =
-    selectedCategory !== "Todas" || selectedObjective !== "Todos";
+    selectedCategory !== "Todas" ||
+    selectedObjective !== "Todos" ||
+    normalizedQuery.length > 0;
 
   return (
     <section id="tratamientos" className="section section--sand">
@@ -53,6 +80,42 @@ export function TreatmentsCatalog({
         </div>
 
         <div className="filters-panel" aria-label="Filtros de tratamientos">
+          <div className="filter-group search-field">
+            <label htmlFor="treatment-search" className="filter-group__label">
+              Buscar tratamiento
+            </label>
+            <div className="search-input-wrap">
+              <Search
+                size={17}
+                className={`search-icon ${hideSearchIcon ? "search-icon--hidden" : ""}`}
+                aria-hidden="true"
+              />
+              <input
+                id="treatment-search"
+                type="text"
+                inputMode="search"
+                className={`form-input search-input ${hideSearchIcon ? "search-input--compact" : ""
+                  }`}
+                placeholder="Ej. colágeno, manchas, láser, fotoprotección..."
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                onFocus={() => setIsSearchFocused(true)}
+                onBlur={() => setIsSearchFocused(false)}
+                autoComplete="off"
+              />
+              {searchQuery.length > 0 ? (
+                <button
+                  type="button"
+                  className="search-clear-btn"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Limpiar búsqueda"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+
           <div className="filter-group">
             <span className="filter-group__label">Categoría</span>
             <div className="filter-pills" role="group" aria-label="Filtrar por categoría">
@@ -60,9 +123,8 @@ export function TreatmentsCatalog({
                 <button
                   key={category}
                   type="button"
-                  className={`filter-pill ${
-                    selectedCategory === category ? "filter-pill--active" : ""
-                  }`}
+                  className={`filter-pill ${selectedCategory === category ? "filter-pill--active" : ""
+                    }`}
                   aria-pressed={selectedCategory === category}
                   onClick={() => onSelectCategory(category)}
                 >
@@ -83,9 +145,8 @@ export function TreatmentsCatalog({
                 <button
                   key={objective}
                   type="button"
-                  className={`filter-pill ${
-                    selectedObjective === objective ? "filter-pill--active" : ""
-                  }`}
+                  className={`filter-pill ${selectedObjective === objective ? "filter-pill--active" : ""
+                    }`}
                   aria-pressed={selectedObjective === objective}
                   onClick={() => onSelectObjective(objective)}
                 >
@@ -103,6 +164,7 @@ export function TreatmentsCatalog({
               {filteredTreatments.length === 1 ? "tratamiento" : "tratamientos"}
               {selectedCategory !== "Todas" ? ` • ${selectedCategory}` : ""}
               {selectedObjective !== "Todos" ? ` • ${selectedObjective}` : ""}
+              {searchQuery.trim() ? ` • "${searchQuery.trim()}"` : ""}
             </span>
 
             {hasActiveFilter ? (
@@ -119,9 +181,8 @@ export function TreatmentsCatalog({
           {filteredTreatments.length === 0 ? (
             <div className="empty-state">
               <p>
-                No hay tratamientos de ejemplo que combinen{" "}
-                <strong>{selectedCategory}</strong> con{" "}
-                <strong>{selectedObjective}</strong>.
+                No encontramos tratamientos que coincidan con tu búsqueda o filtros
+                actuales.
               </p>
               <button
                 type="button"
