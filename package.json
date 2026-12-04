@@ -10,6 +10,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@emailjs/browser": "^5.0.3",
     "@fontsource-variable/dm-sans": "^5.2.0",
     "@fontsource-variable/playfair-display": "^5.2.0",
     "lucide-react": "^0.468.0",

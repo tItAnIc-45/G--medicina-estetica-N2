@@ -3,9 +3,12 @@ import { CheckCircle2, Info, ShieldAlert } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { SITE_CONFIG } from "@/data/siteConfig";
 import { TREATMENTS } from "@/data/treatments";
+import { enviarSolicitudEvaluacion } from "@/services/emailService";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PERUVIAN_MOBILE_REGEX = /^9\d{8}$/;
+const SENSITIVE_MEDICAL_REGEX =
+  /\b(alergia|alergias|diagnostico|diagnóstico|receta|medicamento|sintoma|síntoma|enfermedad|cirugia|cirugía|embarazo|tratamiento previo)\b/i;
 
 const FIELD_ORDER = [
   ["fullName", "eval-fullName"],
@@ -22,7 +25,7 @@ const TREATMENT_GROUPS = ["Facial", "Corporal", "Láser"].map((category) => ({
 }));
 
 /**
- * Formulario de Solicitud de Evaluación en Modo Demostración (Nivel 1 + Ley N.° 29733).
+ * Formulario de Solicitud de Evaluación conectado a EmailJS (Nivel 2 + Ley N.° 29733).
  * Solicita únicamente datos mínimos de contacto sin recopilar información clínica sensible.
  */
 export function EvaluationForm({ preselectedTreatment }) {
@@ -36,6 +39,8 @@ export function EvaluationForm({ preselectedTreatment }) {
   });
 
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [demoResult, setDemoResult] = useState(null);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
 
@@ -56,6 +61,7 @@ export function EvaluationForm({ preselectedTreatment }) {
 
   const handleFieldChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    if (submitError) setSubmitError("");
     if (errors[field]) {
       setErrors((prev) => {
         const next = { ...prev };
@@ -75,6 +81,7 @@ export function EvaluationForm({ preselectedTreatment }) {
       privacyAccepted: false,
     });
     setErrors({});
+    setSubmitError("");
     setDemoResult(null);
   };
 
@@ -89,6 +96,9 @@ export function EvaluationForm({ preselectedTreatment }) {
 
     if (trimmedName.length < 3) {
       nextErrors.fullName = "Ingresa tu nombre completo (mínimo 3 caracteres).";
+    } else if (SENSITIVE_MEDICAL_REGEX.test(trimmedName)) {
+      nextErrors.fullName =
+        "Por seguridad (Ley N.° 29733), no incluyas información clínica o médica en este campo.";
     }
 
     if (!PERUVIAN_MOBILE_REGEX.test(nationalPhone)) {
@@ -116,8 +126,9 @@ export function EvaluationForm({ preselectedTreatment }) {
     return nextErrors;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    setSubmitError("");
     const validationErrors = validate();
 
     if (Object.keys(validationErrors).length > 0) {
@@ -138,13 +149,26 @@ export function EvaluationForm({ preselectedTreatment }) {
     }
 
     setErrors({});
-    setDemoResult({
-      fullName: formData.fullName.trim(),
-      phone: formData.phone.trim(),
-      email: formData.email.trim(),
-      treatment: formData.treatment,
-      timeSlot: formData.timeSlot,
-    });
+    setIsSubmitting(true);
+
+    try {
+      const referenceCode = await enviarSolicitudEvaluacion(formData);
+      setDemoResult({
+        referenceCode,
+        fullName: formData.fullName.trim(),
+        phone: formData.phone.trim(),
+        email: formData.email.trim(),
+        treatment: formData.treatment,
+        timeSlot: formData.timeSlot,
+      });
+    } catch (error) {
+      console.error("Error al enviar correo con EmailJS:", error);
+      setSubmitError(
+        "No se pudo enviar la solicitud en este momento. Verifica tu conexión o las credenciales de EmailJS e intenta nuevamente.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const errorCount = Object.keys(errors).length;
@@ -156,20 +180,21 @@ export function EvaluationForm({ preselectedTreatment }) {
           <div>
             <span className="eyebrow">
               <Info size={14} aria-hidden="true" />
-              Modo Demostración • Nivel 1
+              Modo Demostración • Nivel 2
             </span>
             <h2 className="section-title">Solicitar evaluación médica</h2>
             <p className="section-subtitle" style={{ marginBottom: "1.25rem" }}>
-              Completa este formulario referencial para probar el flujo de contacto.
-              Por seguridad y cumplimiento de la Ley N.° 29733, no solicitamos historial
-              clínico, alergias ni fotografías médicas por este medio.
+              Completa este formulario referencial para recibir una confirmación de
+              seguimiento por correo. Por seguridad y cumplimiento de la Ley N.° 29733,
+              no solicitamos historial clínico, alergias ni fotografías médicas por este
+              medio.
             </p>
 
             <div className="demo-banner" role="note">
-              <strong>Aviso de Modo Demostración:</strong> Esta plantilla no está
-              conectada a una agenda real ni envía información a servidores externos o
-              terceros. Enviar este formulario únicamente ejecuta una simulación local en
-              tu navegador y <strong>no confirma una cita real</strong>.
+              <strong>Aviso de Modo Demostración:</strong> El envío de correo electrónico
+              funciona de forma real mediante EmailJS para fines académicos, pero esta
+              plantilla no está conectada a una agenda médica real ni{" "}
+              <strong>confirma una cita clínica</strong>.
             </div>
           </div>
 
@@ -188,8 +213,23 @@ export function EvaluationForm({ preselectedTreatment }) {
                       aria-hidden="true"
                     />
                     {errorCount === 1
-                      ? "Revisa el campo marcado abajo antes de simular el envío. Tus datos ingresados se han conservado."
-                      : `Revisa los ${errorCount} campos marcados abajo antes de simular el envío. Tus datos ingresados se han conservado.`}
+                      ? "Revisa el campo marcado abajo antes de enviar la solicitud. Tus datos ingresados se han conservado."
+                      : `Revisa los ${errorCount} campos marcados abajo antes de enviar la solicitud. Tus datos ingresados se han conservado.`}
+                  </div>
+                ) : null}
+
+                {submitError ? (
+                  <div className="alert-box alert-box--error" role="alert">
+                    <ShieldAlert
+                      size={16}
+                      style={{
+                        display: "inline",
+                        verticalAlign: "text-bottom",
+                        marginRight: "0.4rem",
+                      }}
+                      aria-hidden="true"
+                    />
+                    {submitError}
                   </div>
                 ) : null}
 
@@ -206,6 +246,7 @@ export function EvaluationForm({ preselectedTreatment }) {
                     className={`form-input ${errors.fullName ? "form-input--error" : ""}`}
                     value={formData.fullName}
                     onChange={(event) => handleFieldChange("fullName", event.target.value)}
+                    disabled={isSubmitting}
                     aria-invalid={Boolean(errors.fullName)}
                   />
                   {errors.fullName ? (
@@ -228,6 +269,7 @@ export function EvaluationForm({ preselectedTreatment }) {
                       className={`form-input ${errors.phone ? "form-input--error" : ""}`}
                       value={formData.phone}
                       onChange={(event) => handleFieldChange("phone", event.target.value)}
+                      disabled={isSubmitting}
                       aria-invalid={Boolean(errors.phone)}
                     />
                     {errors.phone ? (
@@ -248,6 +290,7 @@ export function EvaluationForm({ preselectedTreatment }) {
                       className={`form-input ${errors.email ? "form-input--error" : ""}`}
                       value={formData.email}
                       onChange={(event) => handleFieldChange("email", event.target.value)}
+                      disabled={isSubmitting}
                       aria-invalid={Boolean(errors.email)}
                     />
                     {errors.email ? (
@@ -268,6 +311,7 @@ export function EvaluationForm({ preselectedTreatment }) {
                     onChange={(event) =>
                       handleFieldChange("treatment", event.target.value)
                     }
+                    disabled={isSubmitting}
                     aria-invalid={Boolean(errors.treatment)}
                   >
                     <option value="">Selecciona una opción</option>
@@ -303,6 +347,7 @@ export function EvaluationForm({ preselectedTreatment }) {
                     onChange={(event) =>
                       handleFieldChange("timeSlot", event.target.value)
                     }
+                    disabled={isSubmitting}
                     aria-invalid={Boolean(errors.timeSlot)}
                   >
                     <option value="">Selecciona una franja</option>
@@ -327,6 +372,7 @@ export function EvaluationForm({ preselectedTreatment }) {
                       onChange={(event) =>
                         handleFieldChange("privacyAccepted", event.target.checked)
                       }
+                      disabled={isSubmitting}
                       aria-invalid={Boolean(errors.privacyAccepted)}
                     />
                     <span>
@@ -347,13 +393,20 @@ export function EvaluationForm({ preselectedTreatment }) {
                 </div>
 
                 <div className="form-actions">
-                  <button type="submit" className="btn btn--primary">
-                    Simular solicitud de evaluación
+                  <button
+                    type="submit"
+                    className="btn btn--primary"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting
+                      ? "Enviando solicitud..."
+                      : "Enviar solicitud de evaluación"}
                   </button>
                   <button
                     type="button"
                     className="btn btn--outline btn--sm"
                     onClick={resetForm}
+                    disabled={isSubmitting}
                   >
                     Limpiar formulario
                   </button>
@@ -367,7 +420,7 @@ export function EvaluationForm({ preselectedTreatment }) {
       <Modal
         isOpen={Boolean(demoResult)}
         onClose={() => setDemoResult(null)}
-        title="Simulación completada (Modo Demostración)"
+        title="Solicitud enviada (Modo Demostración)"
         footer={
           <>
             <button
@@ -399,13 +452,15 @@ export function EvaluationForm({ preselectedTreatment }) {
                 }}
                 aria-hidden="true"
               />
-              Validación local exitosa en <strong>Modo Demostración</strong>. No se
-              enviaron datos a terceros ni se ha confirmado una cita médica real.
+              Confirmación enviada a <strong>{demoResult.email}</strong>. Esta
+              demostración no confirma una cita médica real.
             </div>
 
             <div className="modal-block">
-              <h4 className="modal-block__heading">Resumen de la simulación</h4>
+              <h4 className="modal-block__heading">Resumen de la solicitud</h4>
               <p className="modal-block__text">
+                <strong>Código de seguimiento:</strong> {demoResult.referenceCode}
+                <br />
                 <strong>Nombre:</strong> {demoResult.fullName}
                 <br />
                 <strong>Tratamiento de interés:</strong> {demoResult.treatment}
