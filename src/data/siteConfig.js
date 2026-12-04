@@ -21,6 +21,10 @@ export const SITE_CONFIG = {
     address: "Av. Ejemplo Clínico 123, Of. 402 — Distrito Referencial, Lima",
     coverageNote:
       "Sede y cobertura ficticias de demostración. Reemplaza esta dirección por la ubicación real de tu consultorio.",
+    mapEmbedUrl:
+      "https://www.openstreetmap.org/export/embed.html?bbox=-77.0420%2C-12.1290%2C-77.0180%2C-12.1110&layer=mapnik&marker=-12.1200%2C-77.0300",
+    mapReferenceNote:
+      "Ubicación referencial de demostración en Lima. Reemplaza las coordenadas o el enlace del mapa por la dirección real de tu consultorio.",
     dataDisclaimer: "Dato de ejemplo",
   },
 

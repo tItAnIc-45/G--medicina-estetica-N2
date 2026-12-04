@@ -99,6 +99,25 @@ export function FaqLocation() {
                 ))}
               </ul>
             </div>
+
+            {SITE_CONFIG.contact.mapEmbedUrl ? (
+              <div className="location-map">
+                <div className="location-map__frame-wrap">
+                  <iframe
+                    src={SITE_CONFIG.contact.mapEmbedUrl}
+                    title="Mapa referencial de ubicación en Lima"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    className="location-map__iframe"
+                  />
+                </div>
+                {SITE_CONFIG.contact.mapReferenceNote ? (
+                  <p className="location-map__note">
+                    {SITE_CONFIG.contact.mapReferenceNote}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
           </aside>
         </div>
       </div>

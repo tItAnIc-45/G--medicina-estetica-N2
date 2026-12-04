@@ -32,4 +32,22 @@ export const FAQ_ITEMS = [
     answer:
       "No. Por privacidad y cumplimiento de la Ley N.° 29733, el formulario web solo solicita datos mínimos de contacto. Los antecedentes médicos y diagnósticos se conversan exclusivamente en consulta.",
   },
+  {
+    id: "preparacion-laser",
+    question: "¿Qué preparación básica debo tener antes de una sesión láser?",
+    answer:
+      "Se recomienda evitar exposición solar directa o bronceado al menos 7 días antes, suspender autobronceadores y acudir con la piel limpia y sin maquillaje en la zona a tratar, siguiendo siempre las indicaciones de tu médico.",
+  },
+  {
+    id: "reprogramacion-evaluacion",
+    question: "¿Puedo reprogramar mi evaluación médica si surge un imprevisto?",
+    answer:
+      "Sí. En una atención real se recomienda avisar con al menos 24 horas de anticipación por teléfono o WhatsApp para reasignar tu horario sin inconvenientes y respetar la disponibilidad de otros pacientes.",
+  },
+  {
+    id: "paquetes-referenciales",
+    question: "¿Los paquetes referenciales se adaptan si el médico sugiere otro protocolo?",
+    answer:
+      "Sí. Los paquetes publicados son orientativos; si durante la evaluación médica previa se determina que otro procedimiento es más seguro o adecuado para tu piel, el plan se ajusta exclusivamente a tus necesidades clínicas.",
+  },
 ];
