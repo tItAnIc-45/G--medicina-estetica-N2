@@ -1,0 +1,120 @@
+/* Variables centralizadas de diseño y paleta clínica (Modo Claro y Oscuro) */
+:root {
+  /* Fondos */
+  --bg-page: #faf9f6;
+  --bg-sand: #f2efe9;
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #f7f5f0;
+  --bg-input: #ffffff;
+  --bg-modal: #faf9f6;
+  --bg-navbar: rgba(250, 249, 246, 0.94);
+  --bg-drawer: #faf9f6;
+  --bg-backdrop: rgba(17, 24, 39, 0.56);
+  --bg-footer: #1f2937;
+
+  /* Colores principales de marca */
+  --color-primary: #2a6f68;
+  --color-primary-hover: #215953;
+  --color-primary-text: #235e58;
+  --color-primary-soft: rgba(42, 111, 104, 0.11);
+  --color-on-primary: #ffffff;
+
+  /* Acento dorado champán */
+  --color-accent: #c5a059;
+  --color-accent-text: #765820;
+  --color-accent-soft: rgba(197, 160, 89, 0.17);
+
+  /* Tipografía */
+  --text-primary: #1f2937;
+  --text-secondary: #4b5563;
+  --text-muted: #5c6470;
+  --text-on-footer: #f3f4f6;
+  --text-on-footer-muted: #d1d5db;
+
+  /* Bordes y divisores */
+  --border-subtle: #e2ddd3;
+  --border-strong: #c9c1b2;
+  --border-focus: #2a6f68;
+  --border-footer: rgba(255, 255, 255, 0.14);
+
+  /* Estados semánticos */
+  --color-error: #b91c1c;
+  --bg-error-soft: #fef2f2;
+  --border-error: #f87171;
+  --color-success: #166534;
+  --bg-success-soft: #ecfdf5;
+  --border-success: #6ee7b7;
+
+  /* WhatsApp accesible */
+  --color-whatsapp: #157a3e;
+  --color-whatsapp-hover: #116131;
+  --color-whatsapp-text: #ffffff;
+
+  /* Sombras */
+  --shadow-sm: 0 2px 10px rgba(31, 41, 55, 0.05);
+  --shadow-md: 0 10px 28px rgba(31, 41, 55, 0.08);
+  --shadow-lg: 0 20px 48px rgba(17, 24, 39, 0.16);
+
+  /* Tipografías */
+  --font-sans: "DM Sans Variable", "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Playfair Display Variable", "Playfair Display", Georgia, serif;
+
+  /* Espaciados y radios */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
+  --container-max: 1160px;
+  --navbar-height: 70px;
+  --transition-fast: 180ms ease;
+  --transition-base: 260ms ease;
+}
+
+[data-theme="dark"] {
+  --bg-page: #121716;
+  --bg-sand: #18201e;
+  --bg-surface: #1e2826;
+  --bg-surface-alt: #24302d;
+  --bg-input: #141b1a;
+  --bg-modal: #1a2321;
+  --bg-navbar: rgba(18, 23, 22, 0.94);
+  --bg-drawer: #18201e;
+  --bg-backdrop: rgba(0, 0, 0, 0.74);
+  --bg-footer: #0e1312;
+
+  --color-primary: #2a6f68;
+  --color-primary-hover: #34877e;
+  --color-primary-text: #7fd4ca;
+  --color-primary-soft: rgba(127, 212, 202, 0.14);
+  --color-on-primary: #ffffff;
+
+  --color-accent: #d4b16a;
+  --color-accent-text: #ecd091;
+  --color-accent-soft: rgba(212, 177, 106, 0.18);
+
+  --text-primary: #f3f4f6;
+  --text-secondary: #d1d5db;
+  --text-muted: #a6b0bc;
+  --text-on-footer: #f3f4f6;
+  --text-on-footer-muted: #cbd5e1;
+
+  --border-subtle: #2e3b38;
+  --border-strong: #465955;
+  --border-focus: #7fd4ca;
+  --border-footer: rgba(255, 255, 255, 0.12);
+
+  --color-error: #fca5a5;
+  --bg-error-soft: #3a1818;
+  --border-error: #b91c1c;
+  --color-success: #6ee7b7;
+  --bg-success-soft: #123024;
+  --border-success: #047857;
+
+  --color-whatsapp: #188645;
+  --color-whatsapp-hover: #136d37;
+  --color-whatsapp-text: #ffffff;
+
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
+}
