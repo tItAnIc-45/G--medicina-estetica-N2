@@ -687,6 +687,32 @@
   box-shadow: var(--shadow-md);
 }
 
+.preselected-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.72rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary-soft);
+  border: 1px solid var(--border-focus);
+  color: var(--color-primary-text);
+  font-size: 0.88rem;
+}
+
+.preselected-banner__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.form-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -727,6 +753,15 @@ select.form-input {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
+}
+
+[data-theme="dark"] .form-input[type="date"] {
+  color-scheme: dark;
+}
+
+.form-input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.9;
+  cursor: pointer;
 }
 
 .form-input:-webkit-autofill,

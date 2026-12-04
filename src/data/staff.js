@@ -31,7 +31,7 @@ export const STAFF_MEMBERS = [
     imageScale: 1.25,
     focus: "Protocolos láser de manchas, textura y fototipo latino",
     profile: {
-      bio: "Perfil ficticio de demostración. Diseñado para mostrar la estructura de credenciales médicas verificables en un sitio Nivel 1.",
+      bio: "Perfil ficticio de demostración. Diseñado para mostrar la estructura de credenciales médicas verificables en un sitio Nivel 2.",
       training: "Médico Cirujano • Especialización referencial en Plataformas Láser Médicas (Ejemplo).",
       approach:
         "Evalúa la salud cutánea previa y ajusta cada parámetro energético a la sensibilidad real de la piel.",

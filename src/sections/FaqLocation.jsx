@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Clock, HelpCircle, Mail, MapPin, Phone } from "lucide-react";
+import { SocialLinks } from "@/components/SocialLinks";
 import { FAQ_ITEMS } from "@/data/faq";
 import { SITE_CONFIG } from "@/data/siteConfig";
 
@@ -84,6 +85,8 @@ export function FaqLocation() {
                 {SITE_CONFIG.contact.email} ({SITE_CONFIG.contact.dataDisclaimer})
               </span>
             </div>
+
+            <SocialLinks />
 
             <div>
               <div className="location-card__row" style={{ marginBottom: "0.5rem" }}>

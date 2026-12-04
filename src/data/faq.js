@@ -24,7 +24,7 @@ export const FAQ_ITEMS = [
     id: "formulario-demo",
     question: "¿El envío del formulario en esta web confirma automáticamente una cita?",
     answer:
-      "No. Esta plantilla funciona en Modo Demostración (Nivel 1): no almacena información ni reserva horarios en tiempo real. Al integrarse con el canal del consultorio, servirá como solicitud preliminar sujeta a confirmación.",
+      "No. Esta plantilla funciona en Modo Demostración (Nivel 2): envía una notificación de seguimiento por correo mediante EmailJS, pero no almacena bases de datos clínicas ni reserva citas médicas en tiempo real.",
   },
   {
     id: "datos-sensibles",
