@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Clock, Eye, Search, Sparkles, X } from "lucide-react";
 import { Modal } from "@/components/Modal";
+import { useLanguage } from "@/context/useLanguage";
 import {
   AESTHETIC_OBJECTIVES,
   TREATMENT_CATEGORIES,
@@ -15,8 +16,23 @@ function normalizeText(value) {
     .trim();
 }
 
+function localizeTreatment(item, t) {
+  const override = t.treatments.items[item.id];
+  if (!override) return item;
+  return {
+    ...item,
+    title: override.title || item.title,
+    duration: override.duration || item.duration,
+    summary: override.summary || item.summary,
+    details: {
+      ...item.details,
+      ...override.details,
+    },
+  };
+}
+
 /**
- * Catálogo filtrable por categoría y objetivo estético con modal "Ver detalles".
+ * Catálogo filtrable por clave estable de categoría/objetivo y buscador normalizado bilingüe.
  */
 export function TreatmentsCatalog({
   selectedCategory,
@@ -25,15 +41,24 @@ export function TreatmentsCatalog({
   onSelectObjective,
   onRequestEvaluation,
 }) {
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [activeTreatment, setActiveTreatment] = useState(null);
+  const [activeTreatmentId, setActiveTreatmentId] = useState(null);
 
   const hideSearchIcon = isSearchFocused || searchQuery.length > 0;
-
   const normalizedQuery = normalizeText(searchQuery);
 
-  const filteredTreatments = TREATMENTS.filter((item) => {
+  const localizedTreatments = TREATMENTS.map((item) => {
+    const localized = localizeTreatment(item, t);
+    return {
+      ...localized,
+      categoryLabel: t.treatments.categories[item.category] || item.category,
+      objectiveLabel: t.treatments.objectives[item.objective] || item.objective,
+    };
+  });
+
+  const filteredTreatments = localizedTreatments.filter((item) => {
     const matchCategory =
       selectedCategory === "Todas" || item.category === selectedCategory;
     const matchObjective =
@@ -43,13 +68,17 @@ export function TreatmentsCatalog({
       [
         item.title,
         item.summary,
-        item.objective,
+        item.objectiveLabel,
         item.details?.whatItIs,
         item.details?.basicCare,
       ].some((field) => normalizeText(field).includes(normalizedQuery));
 
     return matchCategory && matchObjective && matchSearch;
   });
+
+  const activeTreatment = activeTreatmentId
+    ? localizedTreatments.find((item) => item.id === activeTreatmentId) || null
+    : null;
 
   const handleResetFilters = () => {
     onSelectCategory("Todas");
@@ -68,21 +97,16 @@ export function TreatmentsCatalog({
         <div className="section-header">
           <span className="eyebrow">
             <Sparkles size={14} aria-hidden="true" />
-            Catálogo de tratamientos
+            {t.treatments.eyebrow}
           </span>
-          <h2 className="section-title">
-            Procedimientos médicos organizados según tu objetivo
-          </h2>
-          <p className="section-subtitle">
-            Filtra por área clínica u objetivo estético y revisa en qué consiste cada
-            protocolo y sus cuidados esenciales.
-          </p>
+          <h2 className="section-title">{t.treatments.title}</h2>
+          <p className="section-subtitle">{t.treatments.subtitle}</p>
         </div>
 
-        <div className="filters-panel" aria-label="Filtros de tratamientos">
+        <div className="filters-panel" aria-label={t.treatments.filtersAria}>
           <div className="filter-group search-field">
             <label htmlFor="treatment-search" className="filter-group__label">
-              Buscar tratamiento
+              {t.treatments.searchLabel}
             </label>
             <div className="search-input-wrap">
               <Search
@@ -94,9 +118,10 @@ export function TreatmentsCatalog({
                 id="treatment-search"
                 type="text"
                 inputMode="search"
-                className={`form-input search-input ${hideSearchIcon ? "search-input--compact" : ""
-                  }`}
-                placeholder="Ej. colágeno, manchas, láser, fotoprotección..."
+                className={`form-input search-input ${
+                  hideSearchIcon ? "search-input--compact" : ""
+                }`}
+                placeholder={t.treatments.searchPlaceholder}
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 onFocus={() => setIsSearchFocused(true)}
@@ -108,7 +133,7 @@ export function TreatmentsCatalog({
                   type="button"
                   className="search-clear-btn"
                   onClick={() => setSearchQuery("")}
-                  aria-label="Limpiar búsqueda"
+                  aria-label={t.treatments.searchClearAria}
                 >
                   <X size={16} aria-hidden="true" />
                 </button>
@@ -117,40 +142,46 @@ export function TreatmentsCatalog({
           </div>
 
           <div className="filter-group">
-            <span className="filter-group__label">Categoría</span>
-            <div className="filter-pills" role="group" aria-label="Filtrar por categoría">
-              {TREATMENT_CATEGORIES.map((category) => (
+            <span className="filter-group__label">{t.treatments.categoryGroupLabel}</span>
+            <div
+              className="filter-pills"
+              role="group"
+              aria-label={t.treatments.categoryGroupAria}
+            >
+              {TREATMENT_CATEGORIES.map((categoryKey) => (
                 <button
-                  key={category}
+                  key={categoryKey}
                   type="button"
-                  className={`filter-pill ${selectedCategory === category ? "filter-pill--active" : ""
-                    }`}
-                  aria-pressed={selectedCategory === category}
-                  onClick={() => onSelectCategory(category)}
+                  className={`filter-pill ${
+                    selectedCategory === categoryKey ? "filter-pill--active" : ""
+                  }`}
+                  aria-pressed={selectedCategory === categoryKey}
+                  onClick={() => onSelectCategory(categoryKey)}
                 >
-                  {category}
+                  {t.treatments.categories[categoryKey] || categoryKey}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="filter-group">
-            <span className="filter-group__label">Objetivo estético</span>
+            <span className="filter-group__label">{t.treatments.objectiveGroupLabel}</span>
             <div
               className="filter-pills"
               role="group"
-              aria-label="Filtrar por objetivo estético"
+              aria-label={t.treatments.objectiveGroupAria}
             >
-              {AESTHETIC_OBJECTIVES.map((objective) => (
+              {AESTHETIC_OBJECTIVES.map((objectiveKey) => (
                 <button
-                  key={objective}
+                  key={objectiveKey}
                   type="button"
-                  className={`filter-pill ${selectedObjective === objective ? "filter-pill--active" : ""
-                    }`}
-                  aria-pressed={selectedObjective === objective}
-                  onClick={() => onSelectObjective(objective)}
+                  className={`filter-pill ${
+                    selectedObjective === objectiveKey ? "filter-pill--active" : ""
+                  }`}
+                  aria-pressed={selectedObjective === objectiveKey}
+                  onClick={() => onSelectObjective(objectiveKey)}
                 >
-                  {objective}
+                  {t.treatments.objectives[objectiveKey] || objectiveKey}
                 </button>
               ))}
             </div>
@@ -160,10 +191,17 @@ export function TreatmentsCatalog({
         <div id="lista-tratamientos" className="treatments-results">
           <div className="results-bar" aria-live="polite">
             <span className="results-bar__text">
-              Mostrando <strong>{filteredTreatments.length}</strong>{" "}
-              {filteredTreatments.length === 1 ? "tratamiento" : "tratamientos"}
-              {selectedCategory !== "Todas" ? ` • ${selectedCategory}` : ""}
-              {selectedObjective !== "Todos" ? ` • ${selectedObjective}` : ""}
+              {t.treatments.showingPrefix}{" "}
+              <strong>{filteredTreatments.length}</strong>{" "}
+              {filteredTreatments.length === 1
+                ? t.treatments.singularUnit
+                : t.treatments.pluralUnit}
+              {selectedCategory !== "Todas"
+                ? ` • ${t.treatments.categories[selectedCategory] || selectedCategory}`
+                : ""}
+              {selectedObjective !== "Todos"
+                ? ` • ${t.treatments.objectives[selectedObjective] || selectedObjective}`
+                : ""}
               {searchQuery.trim() ? ` • "${searchQuery.trim()}"` : ""}
             </span>
 
@@ -173,23 +211,20 @@ export function TreatmentsCatalog({
                 className="results-bar__reset"
                 onClick={handleResetFilters}
               >
-                Ver todos
+                {t.treatments.resetBtn}
               </button>
             ) : null}
           </div>
 
           {filteredTreatments.length === 0 ? (
             <div className="empty-state">
-              <p>
-                No encontramos tratamientos que coincidan con tu búsqueda o filtros
-                actuales.
-              </p>
+              <p>{t.treatments.emptyText}</p>
               <button
                 type="button"
                 className="btn btn--outline btn--sm"
                 onClick={handleResetFilters}
               >
-                Ver todos los tratamientos
+                {t.treatments.emptyResetBtn}
               </button>
             </div>
           ) : (
@@ -210,9 +245,9 @@ export function TreatmentsCatalog({
 
                   <div className="treatment-card__body">
                     <div className="treatment-card__meta">
-                      <span className="badge badge--sage">{item.category}</span>
+                      <span className="badge badge--sage">{item.categoryLabel}</span>
                       <span className="badge treatment-card__badge-objective">
-                        {item.objective}
+                        {item.objectiveLabel}
                       </span>
                     </div>
 
@@ -227,10 +262,10 @@ export function TreatmentsCatalog({
                       <button
                         type="button"
                         className="btn btn--outline btn--sm"
-                        onClick={() => setActiveTreatment(item)}
+                        onClick={() => setActiveTreatmentId(item.id)}
                       >
                         <Eye size={14} aria-hidden="true" />
-                        Detalles
+                        {t.treatments.detailsBtn}
                       </button>
                     </div>
                   </div>
@@ -243,7 +278,7 @@ export function TreatmentsCatalog({
 
       <Modal
         isOpen={Boolean(activeTreatment)}
-        onClose={() => setActiveTreatment(null)}
+        onClose={() => setActiveTreatmentId(null)}
         title={activeTreatment?.title || ""}
         dialogClassName="modal-dialog--compact"
         footer={
@@ -252,20 +287,20 @@ export function TreatmentsCatalog({
               <button
                 type="button"
                 className="btn btn--outline btn--sm"
-                onClick={() => setActiveTreatment(null)}
+                onClick={() => setActiveTreatmentId(null)}
               >
-                Cerrar
+                {t.treatments.modal.closeBtn}
               </button>
               <button
                 type="button"
                 className="btn btn--primary btn--sm"
                 onClick={() => {
-                  const chosen = activeTreatment.title;
-                  setActiveTreatment(null);
-                  onRequestEvaluation(chosen);
+                  const chosenId = activeTreatment.id;
+                  setActiveTreatmentId(null);
+                  onRequestEvaluation(chosenId);
                 }}
               >
-                Solicitar evaluación (Demo)
+                {t.treatments.modal.ctaBtn}
               </button>
             </>
           ) : null
@@ -274,25 +309,27 @@ export function TreatmentsCatalog({
         {activeTreatment ? (
           <>
             <div className="treatment-card__meta">
-              <span className="badge badge--sage">{activeTreatment.category}</span>
-              <span className="badge">{activeTreatment.objective}</span>
+              <span className="badge badge--sage">{activeTreatment.categoryLabel}</span>
+              <span className="badge">{activeTreatment.objectiveLabel}</span>
               <span className="badge">{activeTreatment.duration}</span>
             </div>
 
             <div className="modal-block">
-              <h4 className="modal-block__heading">¿En qué consiste?</h4>
+              <h4 className="modal-block__heading">
+                {t.treatments.modal.whatItIsHeading}
+              </h4>
               <p className="modal-block__text">{activeTreatment.details.whatItIs}</p>
             </div>
 
             <div className="modal-block">
-              <h4 className="modal-block__heading">¿Requiere evaluación médica previa?</h4>
+              <h4 className="modal-block__heading">{t.treatments.modal.evalHeading}</h4>
               <p className="modal-block__text">
                 {activeTreatment.details.requiresMedicalEval}
               </p>
             </div>
 
             <div className="modal-block">
-              <h4 className="modal-block__heading">Cuidados básicos orientativos</h4>
+              <h4 className="modal-block__heading">{t.treatments.modal.careHeading}</h4>
               <p className="modal-block__text">{activeTreatment.details.basicCare}</p>
             </div>
           </>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Info, ShieldAlert, Sparkles } from "lucide-react";
 import { Modal } from "@/components/Modal";
-import { SITE_CONFIG } from "@/data/siteConfig";
+import { useLanguage } from "@/context/useLanguage";
 import { PROMOTIONS, TREATMENTS } from "@/data/treatments";
 import { enviarSolicitudEvaluacion } from "@/services/emailService";
 
@@ -10,7 +10,10 @@ const PERUVIAN_MOBILE_REGEX = /^9\d{8}$/;
 const SENSITIVE_MEDICAL_REGEX =
   /\b(alergia|alergias|diagnostico|diagnóstico|receta|medicamento|sintoma|síntoma|enfermedad|cirugia|cirugía|embarazo|tratamiento previo)\b/i;
 
-const PACKAGE_PREFIX = "Paquete: ";
+const PROMO_KEY_PREFIX = "promo:";
+const GENERAL_TREATMENT_KEY = "general-orientation";
+const WEEKDAY_SLOT_KEYS = ["morning", "early-afternoon", "evening"];
+const SATURDAY_SLOT_KEYS = ["saturday"];
 
 const FIELD_ORDER = [
   ["fullName", "eval-fullName"],
@@ -21,10 +24,6 @@ const FIELD_ORDER = [
   ["timeSlot", "eval-timeSlot"],
   ["privacyAccepted", "eval-privacyAccepted"],
 ];
-
-function getPackageOptionValue(promo) {
-  return `${PACKAGE_PREFIX}${promo.title} (${promo.price})`;
-}
 
 function getTodayLocalISO() {
   const now = new Date();
@@ -54,15 +53,81 @@ function formatDisplayDate(isoDate) {
   return `${day}/${month}/${year}`;
 }
 
-function getAvailableSlotsForDate(isoDate, todayLocalISO) {
+function getAvailableSlotKeysForDate(isoDate, todayLocalISO) {
   const parsed = parseLocalDate(isoDate);
   if (!parsed || isoDate < todayLocalISO) return [];
   const day = parsed.getDay();
   if (day === 0) return [];
-  if (day === 6) {
-    return SITE_CONFIG.timeSlots.filter((slot) => slot.startsWith("Sábado"));
+  if (day === 6) return SATURDAY_SLOT_KEYS;
+  return WEEKDAY_SLOT_KEYS;
+}
+
+function getLocalizedTreatmentTitle(item, t) {
+  return t.treatments.items[item.id]?.title || item.title;
+}
+
+function getLocalizedPromoTitle(promo, t) {
+  return t.promotions.items[promo.id]?.title || promo.title;
+}
+
+function getTreatmentDisplayName(selectionKey, t) {
+  if (!selectionKey) return "";
+  if (selectionKey === GENERAL_TREATMENT_KEY) {
+    return t.evaluationForm.fields.treatment.generalOption;
   }
-  return SITE_CONFIG.timeSlots.filter((slot) => !slot.startsWith("Sábado"));
+  if (selectionKey.startsWith(PROMO_KEY_PREFIX)) {
+    const promoId = selectionKey.slice(PROMO_KEY_PREFIX.length);
+    const promo = PROMOTIONS.find((entry) => entry.id === promoId);
+    if (!promo) return selectionKey;
+    const title = getLocalizedPromoTitle(promo, t);
+    return `${t.promotions.packagePrefix} ${title} (${promo.price})`;
+  }
+  const item = TREATMENTS.find((entry) => entry.id === selectionKey);
+  return item ? getLocalizedTreatmentTitle(item, t) : selectionKey;
+}
+
+function getBannerDetails(selectionKey, t) {
+  if (!selectionKey) return { isPackage: false, label: "" };
+  if (selectionKey.startsWith(PROMO_KEY_PREFIX)) {
+    const promoId = selectionKey.slice(PROMO_KEY_PREFIX.length);
+    const promo = PROMOTIONS.find((entry) => entry.id === promoId);
+    return {
+      isPackage: true,
+      label: promo ? getLocalizedPromoTitle(promo, t) : promoId,
+    };
+  }
+  return {
+    isPackage: false,
+    label: getTreatmentDisplayName(selectionKey, t),
+  };
+}
+
+function resolveFieldError(errorCode, t) {
+  const { fields } = t.evaluationForm;
+  switch (errorCode) {
+    case "fullName.min":
+      return fields.fullName.errorMin;
+    case "fullName.sensitive":
+      return fields.fullName.errorSensitive;
+    case "phone.invalid":
+      return fields.phone.errorInvalid;
+    case "email.invalid":
+      return fields.email.errorInvalid;
+    case "treatment.required":
+      return fields.treatment.errorRequired;
+    case "preferredDate.required":
+      return fields.preferredDate.errorRequired;
+    case "preferredDate.past":
+      return fields.preferredDate.errorPast;
+    case "preferredDate.sunday":
+      return fields.preferredDate.errorSunday;
+    case "timeSlot.required":
+      return fields.timeSlot.errorRequired;
+    case "privacy.required":
+      return fields.privacy.errorRequired;
+    default:
+      return "";
+  }
 }
 
 /**
@@ -70,6 +135,7 @@ function getAvailableSlotsForDate(isoDate, todayLocalISO) {
  * Solicita únicamente datos mínimos de contacto sin recopilar información clínica sensible.
  */
 export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }) {
+  const { t } = useLanguage();
   const todayLocalISO = getTodayLocalISO();
 
   const [formData, setFormData] = useState({
@@ -87,7 +153,7 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
   );
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState("");
+  const [hasSubmitError, setHasSubmitError] = useState(false);
   const [demoResult, setDemoResult] = useState(null);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
 
@@ -115,22 +181,21 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
   const isSunday = dayOfWeek === 0;
   const isSaturday = dayOfWeek === 6;
   const isWeekday = dayOfWeek !== null && dayOfWeek >= 1 && dayOfWeek <= 5;
-  const availableTimeSlots = getAvailableSlotsForDate(
+  const availableSlotKeys = getAvailableSlotKeysForDate(
     formData.preferredDate,
     todayLocalISO,
   );
-  const isDateValidForSlots = availableTimeSlots.length > 0;
+  const isDateValidForSlots = availableSlotKeys.length > 0;
 
-  let dateHintText =
-    "Lunes a Viernes: 09:00 – 19:30 • Sábado: turno único 09:00 – 14:00";
+  let dateHintText = t.evaluationForm.fields.preferredDate.hintDefault;
   if (isPastDate) {
-    dateHintText = "Selecciona una fecha desde hoy en adelante.";
+    dateHintText = t.evaluationForm.fields.preferredDate.hintPast;
   } else if (isSunday) {
-    dateHintText = "Domingos y feriados permanecemos cerrados.";
+    dateHintText = t.evaluationForm.fields.preferredDate.hintSunday;
   } else if (isSaturday) {
-    dateHintText = "Sábado: turno único 09:00 – 14:00";
+    dateHintText = t.evaluationForm.fields.preferredDate.hintSaturday;
   } else if (isWeekday) {
-    dateHintText = "Lunes a Viernes: 09:00 – 19:30";
+    dateHintText = t.evaluationForm.fields.preferredDate.hintWeekday;
   }
 
   const clearFieldError = (field) => {
@@ -144,7 +209,7 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
 
   const handleFieldChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    if (submitError) setSubmitError("");
+    if (hasSubmitError) setHasSubmitError(false);
     if (field === "treatment" && value !== preselectedTreatment) {
       setShowPreselectedBanner(false);
     }
@@ -152,13 +217,13 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
   };
 
   const handleDateChange = (nextDate) => {
-    const nextSlots = getAvailableSlotsForDate(nextDate, todayLocalISO);
+    const nextSlotKeys = getAvailableSlotKeysForDate(nextDate, todayLocalISO);
     setFormData((prev) => ({
       ...prev,
       preferredDate: nextDate,
-      timeSlot: nextSlots.includes(prev.timeSlot) ? prev.timeSlot : "",
+      timeSlot: nextSlotKeys.includes(prev.timeSlot) ? prev.timeSlot : "",
     }));
-    if (submitError) setSubmitError("");
+    if (hasSubmitError) setHasSubmitError(false);
     clearFieldError("preferredDate");
     clearFieldError("timeSlot");
   };
@@ -185,7 +250,7 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
     });
     setShowPreselectedBanner(false);
     setErrors({});
-    setSubmitError("");
+    setHasSubmitError(false);
     setDemoResult(null);
   };
 
@@ -200,40 +265,37 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
     const parsedDate = parseLocalDate(formData.preferredDate);
 
     if (trimmedName.length < 3) {
-      nextErrors.fullName = "Ingresa tu nombre completo (mínimo 3 caracteres).";
+      nextErrors.fullName = "fullName.min";
     } else if (SENSITIVE_MEDICAL_REGEX.test(trimmedName)) {
-      nextErrors.fullName =
-        "Por seguridad (Ley N.° 29733), no incluyas información clínica o médica en este campo.";
+      nextErrors.fullName = "fullName.sensitive";
     }
 
     if (!PERUVIAN_MOBILE_REGEX.test(nationalPhone)) {
-      nextErrors.phone =
-        "Ingresa un número celular válido de 9 dígitos, ej. 987 654 321";
+      nextErrors.phone = "phone.invalid";
     }
 
     if (!EMAIL_REGEX.test(trimmedEmail)) {
-      nextErrors.email = "Ingresa un correo electrónico válido.";
+      nextErrors.email = "email.invalid";
     }
 
     if (!formData.treatment) {
-      nextErrors.treatment = "Selecciona un tratamiento de interés.";
+      nextErrors.treatment = "treatment.required";
     }
 
     if (!parsedDate) {
-      nextErrors.preferredDate = "Selecciona una fecha preferida.";
+      nextErrors.preferredDate = "preferredDate.required";
     } else if (formData.preferredDate < todayLocalISO) {
-      nextErrors.preferredDate = "La fecha elegida no puede ser anterior a hoy.";
+      nextErrors.preferredDate = "preferredDate.past";
     } else if (parsedDate.getDay() === 0) {
-      nextErrors.preferredDate = "Elige un día entre lunes y sábado.";
+      nextErrors.preferredDate = "preferredDate.sunday";
     }
 
-    if (!formData.timeSlot || !availableTimeSlots.includes(formData.timeSlot)) {
-      nextErrors.timeSlot = "Selecciona una franja horaria preferida.";
+    if (!formData.timeSlot || !availableSlotKeys.includes(formData.timeSlot)) {
+      nextErrors.timeSlot = "timeSlot.required";
     }
 
     if (!formData.privacyAccepted) {
-      nextErrors.privacyAccepted =
-        "Debes aceptar la Política de Privacidad demo para continuar.";
+      nextErrors.privacyAccepted = "privacy.required";
     }
 
     return nextErrors;
@@ -241,7 +303,7 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setSubmitError("");
+    setHasSubmitError(false);
     const validationErrors = validate();
 
     if (Object.keys(validationErrors).length > 0) {
@@ -265,11 +327,15 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
     setIsSubmitting(true);
 
     const formattedDate = formatDisplayDate(formData.preferredDate);
-    const combinedTimeSlot = `${formattedDate} • ${formData.timeSlot}`;
+    const treatmentLabel = getTreatmentDisplayName(formData.treatment, t);
+    const slotLabel =
+      t.evaluationForm.fields.timeSlot.slots[formData.timeSlot] || formData.timeSlot;
+    const combinedTimeSlot = `${formattedDate} • ${slotLabel}`;
 
     try {
       const referenceCode = await enviarSolicitudEvaluacion({
         ...formData,
+        treatment: treatmentLabel,
         timeSlot: combinedTimeSlot,
       });
       setDemoResult({
@@ -277,25 +343,21 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
         fullName: formData.fullName.trim(),
         phone: formData.phone.trim(),
         email: formData.email.trim(),
-        treatment: formData.treatment,
+        treatmentKey: formData.treatment,
         preferredDate: formattedDate,
-        timeSlot: formData.timeSlot,
+        slotKey: formData.timeSlot,
       });
     } catch (error) {
       console.error("Error al enviar correo con EmailJS:", error);
-      setSubmitError(
-        "No se pudo enviar la solicitud en este momento. Verifica tu conexión o las credenciales de EmailJS e intenta nuevamente.",
-      );
+      setHasSubmitError(true);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const errorCount = Object.keys(errors).length;
-  const isPackageSelected = formData.treatment.startsWith(PACKAGE_PREFIX);
-  const selectedBannerLabel = isPackageSelected
-    ? formData.treatment.slice(PACKAGE_PREFIX.length).replace(/\s*\([^)]*\)$/, "")
-    : formData.treatment;
+  const bannerInfo = getBannerDetails(formData.treatment, t);
+  const { fields } = t.evaluationForm;
 
   return (
     <section id="evaluacion" className="section">
@@ -304,21 +366,17 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
           <div>
             <span className="eyebrow">
               <Info size={14} aria-hidden="true" />
-              Modo Demostración • Nivel 2
+              {t.evaluationForm.eyebrow}
             </span>
-            <h2 className="section-title">Solicitar evaluación médica</h2>
+            <h2 className="section-title">{t.evaluationForm.title}</h2>
             <p className="section-subtitle" style={{ marginBottom: "1.25rem" }}>
-              Completa este formulario referencial para recibir una confirmación de
-              seguimiento por correo. Por seguridad y cumplimiento de la Ley N.° 29733,
-              no solicitamos historial clínico, alergias ni fotografías médicas por este
-              medio.
+              {t.evaluationForm.subtitle}
             </p>
 
             <div className="demo-banner" role="note">
-              <strong>Aviso de Modo Demostración:</strong> El envío de correo electrónico
-              funciona de forma real mediante EmailJS para fines académicos, pero esta
-              plantilla no está conectada a una agenda médica real ni{" "}
-              <strong>confirma una cita clínica</strong>.
+              <strong>{t.evaluationForm.demoBannerTitle}</strong>{" "}
+              {t.evaluationForm.demoBannerBodyStart}{" "}
+              <strong>{t.evaluationForm.demoBannerBodyStrong}</strong>.
             </div>
           </div>
 
@@ -330,10 +388,10 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                     <span className="preselected-banner__text">
                       <Sparkles size={15} aria-hidden="true" />
                       <span>
-                        {isPackageSelected
-                          ? "Paquete preseleccionado:"
-                          : "Tratamiento preseleccionado:"}{" "}
-                        <strong>{selectedBannerLabel}</strong>
+                        {bannerInfo.isPackage
+                          ? t.evaluationForm.preselectedPackageLabel
+                          : t.evaluationForm.preselectedTreatmentLabel}{" "}
+                        <strong>{bannerInfo.label}</strong>
                       </span>
                     </span>
                     <button
@@ -342,7 +400,7 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                       onClick={handleChangePreselectedTreatment}
                       disabled={isSubmitting}
                     >
-                      Quitar selección
+                      {t.evaluationForm.clearSelectionBtn}
                     </button>
                   </div>
                 ) : null}
@@ -359,12 +417,12 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                       aria-hidden="true"
                     />
                     {errorCount === 1
-                      ? "Revisa el campo marcado abajo antes de enviar la solicitud. Tus datos ingresados se han conservado."
-                      : `Revisa los ${errorCount} campos marcados abajo antes de enviar la solicitud. Tus datos ingresados se han conservado.`}
+                      ? t.evaluationForm.errorSummarySingular
+                      : t.evaluationForm.errorSummaryPlural(errorCount)}
                   </div>
                 ) : null}
 
-                {submitError ? (
+                {hasSubmitError ? (
                   <div className="alert-box alert-box--error" role="alert">
                     <ShieldAlert
                       size={16}
@@ -375,20 +433,20 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                       }}
                       aria-hidden="true"
                     />
-                    {submitError}
+                    {t.evaluationForm.submitNetworkError}
                   </div>
                 ) : null}
 
                 <div className="form-field">
                   <label htmlFor="eval-fullName" className="form-field__label">
-                    Nombre completo *
+                    {fields.fullName.label}
                   </label>
                   <input
                     id="eval-fullName"
                     name="fullName"
                     type="text"
                     autoComplete="name"
-                    placeholder="Ej. María Fernanda Torres"
+                    placeholder={fields.fullName.placeholder}
                     className={`form-input ${errors.fullName ? "form-input--error" : ""}`}
                     value={formData.fullName}
                     onChange={(event) => handleFieldChange("fullName", event.target.value)}
@@ -396,14 +454,16 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                     aria-invalid={Boolean(errors.fullName)}
                   />
                   {errors.fullName ? (
-                    <span className="form-error">{errors.fullName}</span>
+                    <span className="form-error">
+                      {resolveFieldError(errors.fullName, t)}
+                    </span>
                   ) : null}
                 </div>
 
                 <div className="form-grid form-grid--two">
                   <div className="form-field">
                     <label htmlFor="eval-phone" className="form-field__label">
-                      Celular (Perú) *
+                      {fields.phone.label}
                     </label>
                     <input
                       id="eval-phone"
@@ -411,7 +471,7 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel"
-                      placeholder="Ej. 987 654 321 o +51 987 654 321"
+                      placeholder={fields.phone.placeholder}
                       className={`form-input ${errors.phone ? "form-input--error" : ""}`}
                       value={formData.phone}
                       onChange={(event) => handleFieldChange("phone", event.target.value)}
@@ -419,20 +479,22 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                       aria-invalid={Boolean(errors.phone)}
                     />
                     {errors.phone ? (
-                      <span className="form-error">{errors.phone}</span>
+                      <span className="form-error">
+                        {resolveFieldError(errors.phone, t)}
+                      </span>
                     ) : null}
                   </div>
 
                   <div className="form-field">
                     <label htmlFor="eval-email" className="form-field__label">
-                      Correo electrónico *
+                      {fields.email.label}
                     </label>
                     <input
                       id="eval-email"
                       name="email"
                       type="email"
                       autoComplete="email"
-                      placeholder="nombre@ejemplo.pe"
+                      placeholder={fields.email.placeholder}
                       className={`form-input ${errors.email ? "form-input--error" : ""}`}
                       value={formData.email}
                       onChange={(event) => handleFieldChange("email", event.target.value)}
@@ -440,14 +502,16 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                       aria-invalid={Boolean(errors.email)}
                     />
                     {errors.email ? (
-                      <span className="form-error">{errors.email}</span>
+                      <span className="form-error">
+                        {resolveFieldError(errors.email, t)}
+                      </span>
                     ) : null}
                   </div>
                 </div>
 
                 <div className="form-field">
                   <label htmlFor="eval-treatment" className="form-field__label">
-                    Tratamiento de interés *
+                    {fields.treatment.label}
                   </label>
                   <select
                     id="eval-treatment"
@@ -460,37 +524,37 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                     disabled={isSubmitting}
                     aria-invalid={Boolean(errors.treatment)}
                   >
-                    <option value="">Selecciona una opción</option>
-                    <optgroup label="Tratamientos individuales">
+                    <option value="">{fields.treatment.placeholder}</option>
+                    <optgroup label={fields.treatment.individualGroup}>
                       {TREATMENTS.map((item) => (
-                        <option key={item.id} value={item.title}>
-                          {item.title} ({item.category})
+                        <option key={item.id} value={item.id}>
+                          {getLocalizedTreatmentTitle(item, t)} (
+                          {t.treatments.categories[item.category] || item.category})
                         </option>
                       ))}
-                      <option value="Orientación médica general">
-                        Orientación médica general
+                      <option value={GENERAL_TREATMENT_KEY}>
+                        {fields.treatment.generalOption}
                       </option>
                     </optgroup>
-                    <optgroup label="Paquetes y promociones">
-                      {PROMOTIONS.map((promo) => {
-                        const packageValue = getPackageOptionValue(promo);
-                        return (
-                          <option key={promo.id} value={packageValue}>
-                            {packageValue}
-                          </option>
-                        );
-                      })}
+                    <optgroup label={fields.treatment.packagesGroup}>
+                      {PROMOTIONS.map((promo) => (
+                        <option key={promo.id} value={`${PROMO_KEY_PREFIX}${promo.id}`}>
+                          {getTreatmentDisplayName(`${PROMO_KEY_PREFIX}${promo.id}`, t)}
+                        </option>
+                      ))}
                     </optgroup>
                   </select>
                   {errors.treatment ? (
-                    <span className="form-error">{errors.treatment}</span>
+                    <span className="form-error">
+                      {resolveFieldError(errors.treatment, t)}
+                    </span>
                   ) : null}
                 </div>
 
                 <div className="form-grid form-grid--two">
                   <div className="form-field">
                     <label htmlFor="eval-preferredDate" className="form-field__label">
-                      Fecha preferida *
+                      {fields.preferredDate.label}
                     </label>
                     <input
                       id="eval-preferredDate"
@@ -507,13 +571,15 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                     />
                     <span className="form-hint">{dateHintText}</span>
                     {errors.preferredDate ? (
-                      <span className="form-error">{errors.preferredDate}</span>
+                      <span className="form-error">
+                        {resolveFieldError(errors.preferredDate, t)}
+                      </span>
                     ) : null}
                   </div>
 
                   <div className="form-field">
                     <label htmlFor="eval-timeSlot" className="form-field__label">
-                      Franja horaria preferida *
+                      {fields.timeSlot.label}
                     </label>
                     <select
                       id="eval-timeSlot"
@@ -528,17 +594,19 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                     >
                       <option value="">
                         {isDateValidForSlots
-                          ? "Selecciona una franja"
-                          : "Elige fecha primero"}
+                          ? fields.timeSlot.placeholderReady
+                          : fields.timeSlot.placeholderNeedDate}
                       </option>
-                      {availableTimeSlots.map((slot) => (
-                        <option key={slot} value={slot}>
-                          {slot}
+                      {availableSlotKeys.map((slotKey) => (
+                        <option key={slotKey} value={slotKey}>
+                          {fields.timeSlot.slots[slotKey]}
                         </option>
                       ))}
                     </select>
                     {errors.timeSlot ? (
-                      <span className="form-error">{errors.timeSlot}</span>
+                      <span className="form-error">
+                        {resolveFieldError(errors.timeSlot, t)}
+                      </span>
                     ) : null}
                   </div>
                 </div>
@@ -557,19 +625,21 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                       aria-invalid={Boolean(errors.privacyAccepted)}
                     />
                     <span>
-                      Acepto la{" "}
+                      {fields.privacy.prefix}{" "}
                       <button
                         type="button"
                         className="inline-link-btn"
                         onClick={() => setPrivacyModalOpen(true)}
                       >
-                        Política de Privacidad (Demo)
+                        {fields.privacy.link}
                       </button>
-                      . *
+                      {fields.privacy.suffix}
                     </span>
                   </label>
                   {errors.privacyAccepted ? (
-                    <span className="form-error">{errors.privacyAccepted}</span>
+                    <span className="form-error">
+                      {resolveFieldError(errors.privacyAccepted, t)}
+                    </span>
                   ) : null}
                 </div>
 
@@ -580,8 +650,8 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                     disabled={isSubmitting}
                   >
                     {isSubmitting
-                      ? "Enviando solicitud..."
-                      : "Enviar solicitud de evaluación"}
+                      ? t.evaluationForm.submittingBtn
+                      : t.evaluationForm.submitBtn}
                   </button>
                   <button
                     type="button"
@@ -589,7 +659,7 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                     onClick={resetForm}
                     disabled={isSubmitting}
                   >
-                    Limpiar formulario
+                    {t.evaluationForm.resetBtn}
                   </button>
                 </div>
               </div>
@@ -601,7 +671,7 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
       <Modal
         isOpen={Boolean(demoResult)}
         onClose={() => setDemoResult(null)}
-        title="Solicitud enviada (Modo Demostración)"
+        title={t.evaluationForm.successModal.title}
         footer={
           <>
             <button
@@ -609,14 +679,14 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
               className="btn btn--outline btn--sm"
               onClick={resetForm}
             >
-              Limpiar formulario
+              {t.evaluationForm.resetBtn}
             </button>
             <button
               type="button"
               className="btn btn--primary btn--sm"
               onClick={() => setDemoResult(null)}
             >
-              Entendido
+              {t.evaluationForm.successModal.closeBtn}
             </button>
           </>
         }
@@ -633,22 +703,30 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
                 }}
                 aria-hidden="true"
               />
-              Confirmación enviada a <strong>{demoResult.email}</strong>. Esta
-              demostración no confirma una cita médica real.
+              {t.evaluationForm.successModal.alertPrefix}{" "}
+              <strong>{demoResult.email}</strong>.{" "}
+              {t.evaluationForm.successModal.alertSuffix}
             </div>
 
             <div className="modal-block">
-              <h4 className="modal-block__heading">Resumen de la solicitud</h4>
+              <h4 className="modal-block__heading">
+                {t.evaluationForm.successModal.summaryHeading}
+              </h4>
               <p className="modal-block__text">
-                <strong>Código de seguimiento:</strong> {demoResult.referenceCode}
+                <strong>{t.evaluationForm.successModal.codeLabel}</strong>{" "}
+                {demoResult.referenceCode}
                 <br />
-                <strong>Nombre:</strong> {demoResult.fullName}
+                <strong>{t.evaluationForm.successModal.nameLabel}</strong>{" "}
+                {demoResult.fullName}
                 <br />
-                <strong>Tratamiento de interés:</strong> {demoResult.treatment}
+                <strong>{t.evaluationForm.successModal.treatmentLabel}</strong>{" "}
+                {getTreatmentDisplayName(demoResult.treatmentKey, t)}
                 <br />
-                <strong>Fecha preferida:</strong> {demoResult.preferredDate}
+                <strong>{t.evaluationForm.successModal.dateLabel}</strong>{" "}
+                {demoResult.preferredDate}
                 <br />
-                <strong>Franja horaria preferida:</strong> {demoResult.timeSlot}
+                <strong>{t.evaluationForm.successModal.slotLabel}</strong>{" "}
+                {fields.timeSlot.slots[demoResult.slotKey] || demoResult.slotKey}
               </p>
             </div>
           </>
@@ -658,19 +736,19 @@ export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }
       <Modal
         isOpen={privacyModalOpen}
         onClose={() => setPrivacyModalOpen(false)}
-        title={SITE_CONFIG.privacyPolicy.title}
+        title={t.privacyPolicy.title}
         footer={
           <button
             type="button"
             className="btn btn--primary btn--sm"
             onClick={() => setPrivacyModalOpen(false)}
           >
-            Entendido
+            {t.privacyPolicy.closeBtn}
           </button>
         }
       >
-        <p className="badge">{SITE_CONFIG.privacyPolicy.updatedLabel}</p>
-        {SITE_CONFIG.privacyPolicy.sections.map((section) => (
+        <p className="badge">{t.privacyPolicy.updatedLabel}</p>
+        {t.privacyPolicy.sections.map((section) => (
           <div key={section.heading} className="modal-block">
             <h4 className="modal-block__heading">{section.heading}</h4>
             <p className="modal-block__text">{section.body}</p>

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { useLanguage } from "@/context/useLanguage";
 
 /**
  * Modal accesible reutilizable con cierre por tecla Escape o clic en el fondo.
@@ -12,6 +13,8 @@ export function Modal({
   footer,
   dialogClassName = "",
 }) {
+  const { t } = useLanguage();
+
   useEffect(() => {
     if (!isOpen) return undefined;
 
@@ -57,7 +60,7 @@ export function Modal({
             type="button"
             className="modal-close"
             onClick={onClose}
-            aria-label="Cerrar ventana"
+            aria-label={t.modalCloseAria}
           >
             <X size={18} aria-hidden="true" />
           </button>

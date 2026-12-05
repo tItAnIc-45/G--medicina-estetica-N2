@@ -1,13 +1,35 @@
 import { useState } from "react";
 import { Stethoscope } from "lucide-react";
 import { Modal } from "@/components/Modal";
+import { useLanguage } from "@/context/useLanguage";
 import { STAFF_MEMBERS } from "@/data/staff";
+
+function localizeMember(member, t) {
+  const override = t.staff.members[member.id];
+  if (!override) return member;
+  return {
+    ...member,
+    specialty: override.specialty || member.specialty,
+    cmp: override.cmp || member.cmp,
+    focus: override.focus || member.focus,
+    profile: {
+      ...member.profile,
+      ...override.profile,
+    },
+  };
+}
 
 /**
  * Grilla minimalista y responsiva del equipo médico ficticio (2 columnas en móvil).
  */
 export function MedicalStaff() {
-  const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const { t } = useLanguage();
+  const [selectedDoctorId, setSelectedDoctorId] = useState(null);
+
+  const localizedStaff = STAFF_MEMBERS.map((member) => localizeMember(member, t));
+  const selectedDoctor = selectedDoctorId
+    ? localizedStaff.find((member) => member.id === selectedDoctorId) || null
+    : null;
 
   return (
     <section id="staff" className="section">
@@ -15,17 +37,14 @@ export function MedicalStaff() {
         <div className="section-header section-header--center">
           <span className="eyebrow">
             <Stethoscope size={14} aria-hidden="true" />
-            Equipo médico (Datos de ejemplo)
+            {t.staff.eyebrow}
           </span>
-          <h2 className="section-title">Staff médico especialista</h2>
-          <p className="section-subtitle">
-            Perfiles ficticios de demostración con formato listo para mostrar nombres,
-            especialidades y colegiaturas reales de tu clínica.
-          </p>
+          <h2 className="section-title">{t.staff.title}</h2>
+          <p className="section-subtitle">{t.staff.subtitle}</p>
         </div>
 
         <div className="staff-grid">
-          {STAFF_MEMBERS.map((member) => (
+          {localizedStaff.map((member) => (
             <article key={member.id} className="staff-card">
               <div className="staff-card__avatar-wrap">
                 <img
@@ -51,9 +70,9 @@ export function MedicalStaff() {
               <button
                 type="button"
                 className="btn btn--outline btn--sm staff-card__btn"
-                onClick={() => setSelectedDoctor(member)}
+                onClick={() => setSelectedDoctorId(member.id)}
               >
-                Ver perfil
+                {t.staff.viewProfileBtn}
               </button>
             </article>
           ))}
@@ -62,15 +81,15 @@ export function MedicalStaff() {
 
       <Modal
         isOpen={Boolean(selectedDoctor)}
-        onClose={() => setSelectedDoctor(null)}
+        onClose={() => setSelectedDoctorId(null)}
         title={selectedDoctor?.name || ""}
         footer={
           <button
             type="button"
             className="btn btn--primary btn--sm"
-            onClick={() => setSelectedDoctor(null)}
+            onClick={() => setSelectedDoctorId(null)}
           >
-            Cerrar perfil
+            {t.staff.closeProfileBtn}
           </button>
         }
       >
@@ -100,17 +119,17 @@ export function MedicalStaff() {
             </div>
 
             <div className="modal-block">
-              <h4 className="modal-block__heading">Área de enfoque</h4>
+              <h4 className="modal-block__heading">{t.staff.modal.focusHeading}</h4>
               <p className="modal-block__text">{selectedDoctor.focus}</p>
             </div>
 
             <div className="modal-block">
-              <h4 className="modal-block__heading">Formación referencial</h4>
+              <h4 className="modal-block__heading">{t.staff.modal.trainingHeading}</h4>
               <p className="modal-block__text">{selectedDoctor.profile.training}</p>
             </div>
 
             <div className="modal-block">
-              <h4 className="modal-block__heading">Enfoque clínico</h4>
+              <h4 className="modal-block__heading">{t.staff.modal.approachHeading}</h4>
               <p className="modal-block__text">{selectedDoctor.profile.approach}</p>
             </div>
 

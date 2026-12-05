@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Menu, MessageCircle, Moon, Sun, X } from "lucide-react";
+import { ChevronDown, Globe, Menu, MessageCircle, Moon, Sun, X } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
+import { useLanguage } from "@/context/useLanguage";
 import { buildWhatsAppUrl, SITE_CONFIG } from "@/data/siteConfig";
 
 /**
@@ -8,6 +9,7 @@ import { buildWhatsAppUrl, SITE_CONFIG } from "@/data/siteConfig";
  * y menú hamburguesa móvil con desplegables suaves y botón claro para cerrar.
  */
 export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
+  const { lang, toggleLanguage, t } = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMobileSubmenu, setOpenMobileSubmenu] = useState(true);
   const [desktopDropdownOpen, setDesktopDropdownOpen] = useState(false);
@@ -153,7 +155,7 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
   return (
     <>
       <div className="demo-ribbon">
-        <strong>{SITE_CONFIG.brand.demoBadge}</strong> — Contenido y datos de ejemplo editables
+        <strong>{t.brand.demoBadge}</strong> — {t.brand.demoRibbonNote}
       </div>
 
       <header ref={headerRef} className="navbar">
@@ -171,14 +173,15 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
           >
             <BrandMark className="navbar__logo" />
             <span className="navbar__brand-text">
-              <span className="navbar__name">{SITE_CONFIG.brand.name}</span>
-              <span className="navbar__tagline">{SITE_CONFIG.brand.tagline}</span>
+              <span className="navbar__name">{t.brand.name}</span>
+              <span className="navbar__tagline">{t.brand.tagline}</span>
             </span>
           </a>
 
-          <nav className="navbar__nav" aria-label="Navegación principal">
-            {SITE_CONFIG.navigation.map((item) =>
-              item.children ? (
+          <nav className="navbar__nav" aria-label={t.navbar.menuLabel}>
+            {SITE_CONFIG.navigation.map((item) => {
+              const label = t.navbar.navItems[item.id] || item.label;
+              return item.children ? (
                 <div
                   key={item.id}
                   ref={dropdownRef}
@@ -192,20 +195,20 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
                     aria-expanded={desktopDropdownOpen}
                     onClick={handleDropdownButtonClick}
                   >
-                    {item.label}
+                    {label}
                     <ChevronDown size={15} aria-hidden="true" />
                   </button>
                   {desktopDropdownOpen ? (
                     <div className="navbar__dropdown-menu" role="menu">
                       {item.children.map((sub) => (
                         <button
-                          key={sub.label}
+                          key={sub.categoryFilter}
                           type="button"
                           role="menuitem"
                           className="navbar__dropdown-item"
                           onClick={() => handleNavigate(sub.href, sub.categoryFilter)}
                         >
-                          {sub.label}
+                          {t.navbar.treatmentDropdown[sub.categoryFilter] || sub.label}
                         </button>
                       ))}
                     </div>
@@ -221,21 +224,36 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
                     handleNavigate(item.href);
                   }}
                 >
-                  {item.label}
+                  {label}
                 </a>
-              ),
-            )}
+              );
+            })}
           </nav>
 
           <div className="navbar__actions">
             <button
               type="button"
+              className="lang-btn"
+              onClick={toggleLanguage}
+              aria-label={
+                lang === "es" ? t.navbar.switchToEnAria : t.navbar.switchToEsAria
+              }
+              title={lang === "es" ? t.navbar.switchToEnAria : t.navbar.switchToEsAria}
+            >
+              <Globe size={15} aria-hidden="true" />
+              <span>{lang === "es" ? "EN" : "ES"}</span>
+            </button>
+
+            <button
+              type="button"
               className="icon-btn"
               onClick={onToggleTheme}
               aria-label={
-                theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"
+                theme === "dark" ? t.navbar.themeToLightAria : t.navbar.themeToDarkAria
               }
-              title={theme === "dark" ? "Modo claro" : "Modo oscuro"}
+              title={
+                theme === "dark" ? t.navbar.themeToLightTitle : t.navbar.themeToDarkTitle
+              }
             >
               {theme === "dark" ? (
                 <Sun size={18} aria-hidden="true" />
@@ -252,13 +270,13 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
                 handleNavigate("#evaluacion");
               }}
             >
-              Solicitar evaluación
+              {t.navbar.ctaShort}
             </a>
 
             <button
               type="button"
               className="icon-btn navbar__hamburger"
-              aria-label="Abrir menú de navegación"
+              aria-label={t.navbar.openMenuAria}
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation-drawer"
               onClick={() => setMobileOpen(true)}
@@ -278,74 +296,79 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
       <aside
         id="mobile-navigation-drawer"
         className={`mobile-drawer ${mobileOpen ? "mobile-drawer--open" : ""}`}
-        aria-label="Menú móvil"
+        aria-label={t.navbar.mobileMenuLabel}
         aria-hidden={!mobileOpen}
       >
         <div className="mobile-drawer__header">
-          <span className="mobile-drawer__title">{SITE_CONFIG.brand.shortName} • Menú</span>
+          <span className="mobile-drawer__title">
+            {t.brand.shortName} • {t.navbar.drawerSuffix}
+          </span>
           <button
             type="button"
             className="mobile-drawer__close"
             onClick={() => setMobileOpen(false)}
           >
             <X size={16} aria-hidden="true" />
-            Cerrar
+            {t.navbar.closeMenu}
           </button>
         </div>
 
         <ul className="mobile-drawer__list">
-          {SITE_CONFIG.navigation.map((item) => (
-            <li key={item.id}>
-              {item.children ? (
-                <>
-                  <button
-                    type="button"
-                    className="mobile-drawer__subtrigger"
-                    aria-expanded={openMobileSubmenu}
-                    onClick={() => setOpenMobileSubmenu((prev) => !prev)}
-                  >
-                    <span>{item.label}</span>
-                    <ChevronDown
-                      size={16}
-                      aria-hidden="true"
-                      className={`faq-item__icon ${
-                        openMobileSubmenu ? "faq-item__icon--open" : ""
+          {SITE_CONFIG.navigation.map((item) => {
+            const label = t.navbar.navItems[item.id] || item.label;
+            return (
+              <li key={item.id}>
+                {item.children ? (
+                  <>
+                    <button
+                      type="button"
+                      className="mobile-drawer__subtrigger"
+                      aria-expanded={openMobileSubmenu}
+                      onClick={() => setOpenMobileSubmenu((prev) => !prev)}
+                    >
+                      <span>{label}</span>
+                      <ChevronDown
+                        size={16}
+                        aria-hidden="true"
+                        className={`faq-item__icon ${
+                          openMobileSubmenu ? "faq-item__icon--open" : ""
+                        }`}
+                      />
+                    </button>
+                    <div
+                      className={`mobile-drawer__submenu ${
+                        openMobileSubmenu ? "mobile-drawer__submenu--open" : ""
                       }`}
-                    />
-                  </button>
-                  <div
-                    className={`mobile-drawer__submenu ${
-                      openMobileSubmenu ? "mobile-drawer__submenu--open" : ""
-                    }`}
-                  >
-                    <div className="mobile-drawer__submenu-inner">
-                      {item.children.map((sub) => (
-                        <button
-                          key={sub.label}
-                          type="button"
-                          className="mobile-drawer__sublink"
-                          onClick={() => handleNavigate(sub.href, sub.categoryFilter)}
-                        >
-                          {sub.label}
-                        </button>
-                      ))}
+                    >
+                      <div className="mobile-drawer__submenu-inner">
+                        {item.children.map((sub) => (
+                          <button
+                            key={sub.categoryFilter}
+                            type="button"
+                            className="mobile-drawer__sublink"
+                            onClick={() => handleNavigate(sub.href, sub.categoryFilter)}
+                          >
+                            {t.navbar.treatmentDropdown[sub.categoryFilter] || sub.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                </>
-              ) : (
-                <a
-                  href={item.href}
-                  className="mobile-drawer__link"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    handleNavigate(item.href);
-                  }}
-                >
-                  {item.label}
-                </a>
-              )}
-            </li>
-          ))}
+                  </>
+                ) : (
+                  <a
+                    href={item.href}
+                    className="mobile-drawer__link"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      handleNavigate(item.href);
+                    }}
+                  >
+                    {label}
+                  </a>
+                )}
+              </li>
+            );
+          })}
         </ul>
 
         <div className="mobile-drawer__footer">
@@ -357,16 +380,16 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
               handleNavigate("#evaluacion");
             }}
           >
-            Solicitar evaluación (Demo)
+            {t.navbar.ctaDemo}
           </a>
           <a
-            href={buildWhatsAppUrl()}
+            href={buildWhatsAppUrl(t.whatsapp.prefill)}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn--whatsapp"
           >
             <MessageCircle size={17} aria-hidden="true" />
-            WhatsApp (Ejemplo)
+            {t.navbar.whatsappExample}
           </a>
         </div>
       </aside>

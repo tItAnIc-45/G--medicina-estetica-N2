@@ -1,6 +1,16 @@
 import { useState } from "react";
-import { ChevronDown, Clock, Hand, HelpCircle, Lock, Mail, MapPin, Phone } from "lucide-react";
+import {
+  ChevronDown,
+  Clock,
+  Hand,
+  HelpCircle,
+  Lock,
+  Mail,
+  MapPin,
+  Phone,
+} from "lucide-react";
 import { SocialLinks } from "@/components/SocialLinks";
+import { useLanguage } from "@/context/useLanguage";
 import { FAQ_ITEMS } from "@/data/faq";
 import { SITE_CONFIG } from "@/data/siteConfig";
 
@@ -8,7 +18,10 @@ import { SITE_CONFIG } from "@/data/siteConfig";
  * Acordeón de Preguntas Frecuentes, horarios de atención y tarjeta de sede ficticia.
  */
 export function FaqLocation() {
-  const [openFaqId, setOpenFaqId] = useState(FAQ_ITEMS[0]?.id || null);
+  const { t } = useLanguage();
+  const faqList = t.faqLocation.faqs.length > 0 ? t.faqLocation.faqs : FAQ_ITEMS;
+
+  const [openFaqId, setOpenFaqId] = useState(faqList[0]?.id || null);
   const [isMapInteractive, setIsMapInteractive] = useState(false);
 
   const toggleFaq = (id) => {
@@ -21,18 +34,15 @@ export function FaqLocation() {
         <div className="section-header">
           <span className="eyebrow">
             <HelpCircle size={14} aria-hidden="true" />
-            Información práctica
+            {t.faqLocation.eyebrow}
           </span>
-          <h2 className="section-title">Preguntas frecuentes, horarios y sede</h2>
-          <p className="section-subtitle">
-            Respuestas claras sobre nuestra modalidad de evaluación médica y datos de
-            contacto referenciales.
-          </p>
+          <h2 className="section-title">{t.faqLocation.title}</h2>
+          <p className="section-subtitle">{t.faqLocation.subtitle}</p>
         </div>
 
         <div className="faq-location-grid">
           <div className="faq-list">
-            {FAQ_ITEMS.map((item) => {
+            {faqList.map((item) => {
               const isOpen = openFaqId === item.id;
               return (
                 <article key={item.id} className="faq-item">
@@ -62,28 +72,28 @@ export function FaqLocation() {
             })}
           </div>
 
-          <aside className="location-card" aria-label="Horarios y ubicación referencial">
-            <h3 className="location-card__title">Sede y horarios (Ejemplo)</h3>
+          <aside className="location-card" aria-label={t.faqLocation.locationAria}>
+            <h3 className="location-card__title">{t.faqLocation.locationTitle}</h3>
 
             <div className="location-card__row">
               <MapPin size={18} className="location-card__icon" aria-hidden="true" />
               <div>
-                <strong>{SITE_CONFIG.contact.address}</strong>
-                <div>{SITE_CONFIG.contact.coverageNote}</div>
+                <strong>{t.faqLocation.address}</strong>
+                <div>{t.faqLocation.coverageNote}</div>
               </div>
             </div>
 
             <div className="location-card__row">
               <Phone size={18} className="location-card__icon" aria-hidden="true" />
               <span>
-                {SITE_CONFIG.contact.phoneDisplay} ({SITE_CONFIG.contact.dataDisclaimer})
+                {SITE_CONFIG.contact.phoneDisplay} ({t.brand.dataDisclaimer})
               </span>
             </div>
 
             <div className="location-card__row">
               <Mail size={18} className="location-card__icon" aria-hidden="true" />
               <span>
-                {SITE_CONFIG.contact.email} ({SITE_CONFIG.contact.dataDisclaimer})
+                {SITE_CONFIG.contact.email} ({t.brand.dataDisclaimer})
               </span>
             </div>
 
@@ -92,10 +102,10 @@ export function FaqLocation() {
             <div>
               <div className="location-card__row" style={{ marginBottom: "0.5rem" }}>
                 <Clock size={18} className="location-card__icon" aria-hidden="true" />
-                <strong>Horarios de atención referenciales</strong>
+                <strong>{t.faqLocation.hoursHeading}</strong>
               </div>
               <ul className="hours-list">
-                {SITE_CONFIG.hours.map((row) => (
+                {t.faqLocation.hours.map((row) => (
                   <li key={row.day} className="hours-list__item">
                     <span>{row.day}</span>
                     <span>{row.time}</span>
@@ -109,7 +119,7 @@ export function FaqLocation() {
                 <div className="location-map__frame-wrap">
                   <iframe
                     src={SITE_CONFIG.contact.mapEmbedUrl}
-                    title="Mapa referencial de ubicación en Lima"
+                    title={t.faqLocation.mapTitle}
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                     className={`location-map__iframe ${
@@ -124,7 +134,7 @@ export function FaqLocation() {
                         onClick={() => setIsMapInteractive(true)}
                       >
                         <Hand size={15} aria-hidden="true" />
-                        Toca para interactuar con el mapa
+                        {t.faqLocation.mapUnlockBtn}
                       </button>
                     </div>
                   ) : (
@@ -134,15 +144,11 @@ export function FaqLocation() {
                       onClick={() => setIsMapInteractive(false)}
                     >
                       <Lock size={13} aria-hidden="true" />
-                      Bloquear mapa
+                      {t.faqLocation.mapLockBtn}
                     </button>
                   )}
                 </div>
-                {SITE_CONFIG.contact.mapReferenceNote ? (
-                  <p className="location-map__note">
-                    {SITE_CONFIG.contact.mapReferenceNote}
-                  </p>
-                ) : null}
+                <p className="location-map__note">{t.faqLocation.mapReferenceNote}</p>
               </div>
             ) : null}
           </aside>

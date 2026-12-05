@@ -1,17 +1,20 @@
+import { useLanguage } from "@/context/useLanguage";
 import { buildWhatsAppUrl } from "@/data/siteConfig";
 
 /**
  * Botón flotante circular de WhatsApp con enlace configurable de ejemplo.
  */
 export function FloatingWhatsApp() {
+  const { t } = useLanguage();
+
   return (
     <a
-      href={buildWhatsAppUrl()}
+      href={buildWhatsAppUrl(t.whatsapp.prefill)}
       target="_blank"
       rel="noopener noreferrer"
       className="floating-wa"
-      aria-label="WhatsApp de ejemplo (Modo Demo)"
-      title="WhatsApp de ejemplo (Modo Demo)"
+      aria-label={t.whatsapp.ariaLabel}
+      title={t.whatsapp.title}
     >
       <svg
         width="26"

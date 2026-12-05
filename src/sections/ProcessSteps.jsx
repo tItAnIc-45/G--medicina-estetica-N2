@@ -1,27 +1,26 @@
 import { ClipboardCheck } from "lucide-react";
-import { SITE_CONFIG } from "@/data/siteConfig";
+import { useLanguage } from "@/context/useLanguage";
 
 /**
  * Bloque "Tu Atención en 3 Pasos" (Antes, Durante y Después).
  */
 export function ProcessSteps() {
+  const { t } = useLanguage();
+
   return (
     <section id="proceso" className="section">
       <div className="container">
         <div className="section-header section-header--center">
           <span className="eyebrow">
             <ClipboardCheck size={14} aria-hidden="true" />
-            Proceso clínico
+            {t.process.eyebrow}
           </span>
-          <h2 className="section-title">Tu atención en 3 pasos</h2>
-          <p className="section-subtitle">
-            Cuidamos cada etapa antes, durante y después de tu procedimiento para
-            priorizar tu seguridad médica.
-          </p>
+          <h2 className="section-title">{t.process.title}</h2>
+          <p className="section-subtitle">{t.process.subtitle}</p>
         </div>
 
         <div className="steps-grid">
-          {SITE_CONFIG.processSteps.map((item) => (
+          {t.process.steps.map((item) => (
             <article key={item.step} className="step-card">
               <div className="step-card__top">
                 <span className="step-card__number">{item.step}</span>

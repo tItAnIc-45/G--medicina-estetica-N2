@@ -1,3 +1,4 @@
+import { useLanguage } from "@/context/useLanguage";
 import { SITE_CONFIG } from "@/data/siteConfig";
 
 function SocialIcon({ id }) {
@@ -48,13 +49,14 @@ function SocialIcon({ id }) {
  * Fila horizontal compacta de redes sociales referenciales solo con ícono.
  */
 export function SocialLinks({ variant = "surface" }) {
+  const { t } = useLanguage();
   const links = SITE_CONFIG.contact.socialLinks || [];
   if (links.length === 0) return null;
 
   return (
     <div
       className={`social-links ${variant === "footer" ? "social-links--footer" : ""}`}
-      aria-label="Redes sociales referenciales de demostración"
+      aria-label={t.faqLocation.socialAria}
     >
       {links.map((item) => (
         <a
@@ -63,8 +65,8 @@ export function SocialLinks({ variant = "surface" }) {
           target="_blank"
           rel="noopener noreferrer"
           className="social-links__item"
-          aria-label={`${item.label} de ejemplo (${item.handle})`}
-          title={`${item.label}: ${item.handle} (Ejemplo)`}
+          aria-label={`${item.label} (${item.handle} • ${t.faqLocation.socialTooltipSuffix})`}
+          title={`${item.label}: ${item.handle} (${t.faqLocation.socialTooltipSuffix})`}
         >
           <SocialIcon id={item.id} />
         </a>
