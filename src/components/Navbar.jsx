@@ -13,6 +13,7 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
   const [desktopDropdownOpen, setDesktopDropdownOpen] = useState(false);
 
   const headerRef = useRef(null);
+  const progressBarRef = useRef(null);
   const dropdownRef = useRef(null);
   const closeTimerRef = useRef(null);
   const hoverOpenedAtRef = useRef(0);
@@ -77,6 +78,39 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
   }, [desktopDropdownOpen]);
 
   useEffect(() => {
+    let rafId = null;
+
+    const updateProgress = () => {
+      rafId = null;
+      const bar = progressBarRef.current;
+      if (!bar) return;
+
+      const scrollable =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? window.scrollY / scrollable : 0;
+      const clamped = Math.min(1, Math.max(0, ratio));
+      bar.style.transform = `scaleX(${clamped})`;
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateProgress);
+    };
+
+    updateProgress();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!mobileOpen) return undefined;
     const handleEsc = (event) => {
       if (event.key === "Escape") {
@@ -123,6 +157,9 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
       </div>
 
       <header ref={headerRef} className="navbar">
+        <div className="navbar__progress" aria-hidden="true">
+          <div ref={progressBarRef} className="navbar__progress-bar" />
+        </div>
         <div className="container navbar__inner">
           <a
             href="#inicio"
