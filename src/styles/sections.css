@@ -350,6 +350,10 @@
   color: var(--color-accent-text);
 }
 
+.step-card__phase-mobile {
+  display: none;
+}
+
 .step-card__title {
   margin: 0 0 0.45rem;
   font-size: 1.08rem;
@@ -637,6 +641,7 @@
 }
 
 .location-map__frame-wrap {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
   border-radius: var(--radius-sm);
@@ -650,6 +655,50 @@
   height: 100%;
   border: 0;
   display: block;
+  pointer-events: none;
+}
+
+.location-map__iframe--active {
+  pointer-events: auto;
+}
+
+.location-map__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: var(--bg-map-overlay);
+  backdrop-filter: blur(1.5px);
+}
+
+.location-map__unlock-btn {
+  box-shadow: var(--shadow-md);
+}
+
+.location-map__lock-btn {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.location-map__lock-btn:hover {
+  background-color: var(--bg-surface-alt);
+  border-color: var(--border-focus);
 }
 
 [data-theme="dark"] .location-map__iframe {
@@ -841,6 +890,160 @@ select.form-input {
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
+}
+
+@media (max-width: 639px) {
+  .treatments-grid {
+    gap: 0.72rem;
+  }
+
+  .treatment-card {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.72rem;
+    padding: 0.68rem;
+  }
+
+  .treatment-card__media {
+    width: 88px;
+    height: 88px;
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
+    border-bottom: 0;
+    border-radius: var(--radius-sm);
+  }
+
+  .treatment-card__body {
+    padding: 0;
+    min-width: 0;
+    gap: 0.25rem;
+  }
+
+  .treatment-card__meta {
+    margin-bottom: 0.1rem;
+  }
+
+  .treatment-card__badge-objective,
+  .treatment-card__summary {
+    display: none;
+  }
+
+  .treatment-card__title {
+    margin: 0;
+    font-size: 0.96rem;
+    line-height: 1.24;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .treatment-card__footer {
+    margin-top: auto;
+    padding-top: 0.3rem;
+    border-top: 0;
+    gap: 0.4rem;
+  }
+
+  .treatment-card__duration {
+    font-size: 0.72rem;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .treatment-card__footer .btn--sm {
+    flex-shrink: 0;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.75rem;
+  }
+
+  /* Línea de tiempo vertical compacta para 3 pasos en móvil */
+  .steps-grid {
+    position: relative;
+    gap: 0.65rem;
+  }
+
+  .steps-grid::before {
+    content: "";
+    position: absolute;
+    left: calc(0.85rem + 19px);
+    top: 1.8rem;
+    bottom: 1.8rem;
+    width: 2px;
+    background-color: var(--border-subtle);
+  }
+
+  .step-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+    padding: 0.85rem;
+  }
+
+  .step-card__top {
+    margin-bottom: 0;
+    justify-content: center;
+  }
+
+  .step-card__number {
+    position: relative;
+    z-index: 1;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    background-color: var(--bg-surface);
+    border: 1.5px solid var(--color-accent);
+    color: var(--color-primary-text);
+  }
+
+  .step-card__phase-desktop {
+    display: none;
+  }
+
+  .step-card__phase-mobile {
+    display: inline-flex;
+  }
+
+  .step-card__content {
+    min-width: 0;
+  }
+
+  .step-card__heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .step-card__title {
+    margin: 0;
+    font-size: 0.96rem;
+    line-height: 1.25;
+  }
+
+  .step-card__desc {
+    font-size: 0.83rem;
+    line-height: 1.42;
+  }
+
+  .form-checkbox-wrap {
+    font-size: 0.83rem;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .form-checkbox {
+    margin-top: 0;
+  }
 }
 
 @media (min-width: 640px) {

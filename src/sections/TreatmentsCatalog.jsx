@@ -211,7 +211,9 @@ export function TreatmentsCatalog({
                   <div className="treatment-card__body">
                     <div className="treatment-card__meta">
                       <span className="badge badge--sage">{item.category}</span>
-                      <span className="badge">{item.objective}</span>
+                      <span className="badge treatment-card__badge-objective">
+                        {item.objective}
+                      </span>
                     </div>
 
                     <h3 className="treatment-card__title">{item.title}</h3>

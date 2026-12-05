@@ -1,12 +1,17 @@
+import { useState } from "react";
+import { BookOpen } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
+import { Modal } from "@/components/Modal";
 import { SocialLinks } from "@/components/SocialLinks";
 import { SITE_CONFIG } from "@/data/siteConfig";
 
 /**
  * Pie de página con enlaces funcionales a secciones reales, horarios,
- * datos ficticios señalados y espacio inferior reservado para el botón flotante.
+ * redes sociales, Libro de Reclamaciones demo y espacio inferior reservado.
  */
 export function Footer() {
+  const [complaintsModalOpen, setComplaintsModalOpen] = useState(false);
+
   const footerNav = [
     { label: "Inicio", href: "#inicio" },
     { label: "Catálogo de tratamientos", href: "#tratamientos" },
@@ -67,14 +72,49 @@ export function Footer() {
         </div>
 
         <div className="footer__bottom">
-          <span>
-            {SITE_CONFIG.brand.name} — Plantilla comercial Nivel 2 (Web Promocional Interactiva).
-          </span>
-          <span>
-            Nota: No almacena historias clínicas ni confirma citas automáticamente.
-          </span>
+          <div className="footer__bottom-meta">
+            <span>
+              {SITE_CONFIG.brand.name} — Plantilla comercial Nivel 2 (Web Promocional
+              Interactiva).
+            </span>
+            <span>
+              Nota: No almacena historias clínicas ni confirma citas automáticamente.
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className="footer__legal-btn"
+            onClick={() => setComplaintsModalOpen(true)}
+          >
+            <BookOpen size={15} aria-hidden="true" />
+            <span>{SITE_CONFIG.complaintsBook.buttonLabel}</span>
+          </button>
         </div>
       </div>
+
+      <Modal
+        isOpen={complaintsModalOpen}
+        onClose={() => setComplaintsModalOpen(false)}
+        title={SITE_CONFIG.complaintsBook.title}
+        footer={
+          <button
+            type="button"
+            className="btn btn--primary btn--sm"
+            onClick={() => setComplaintsModalOpen(false)}
+          >
+            Entendido
+          </button>
+        }
+      >
+        <p className="badge">{SITE_CONFIG.complaintsBook.badge}</p>
+        {SITE_CONFIG.complaintsBook.sections.map((section) => (
+          <div key={section.heading} className="modal-block">
+            <h4 className="modal-block__heading">{section.heading}</h4>
+            <p className="modal-block__text">{section.body}</p>
+          </div>
+        ))}
+      </Modal>
     </footer>
   );
 }

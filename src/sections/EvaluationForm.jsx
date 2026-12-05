@@ -544,15 +544,15 @@ export function EvaluationForm({ preselectedTreatment }) {
                       aria-invalid={Boolean(errors.privacyAccepted)}
                     />
                     <span>
-                      He leído y acepto la{" "}
+                      Acepto la{" "}
                       <button
                         type="button"
                         className="inline-link-btn"
                         onClick={() => setPrivacyModalOpen(true)}
                       >
-                        Política de Privacidad (Demo — Ley N.° 29733)
-                      </button>{" "}
-                      para fines informativos de demostración. *
+                        Política de Privacidad (Demo)
+                      </button>
+                      . *
                     </span>
                   </label>
                   {errors.privacyAccepted ? (

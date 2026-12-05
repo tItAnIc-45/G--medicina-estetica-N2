@@ -10,6 +10,7 @@
   --bg-navbar: rgba(250, 249, 246, 0.94);
   --bg-drawer: #faf9f6;
   --bg-backdrop: rgba(17, 24, 39, 0.56);
+  --bg-map-overlay: rgba(250, 249, 246, 0.46);
   --bg-footer: #1f2937;
 
   /* Colores principales de marca */
@@ -80,6 +81,7 @@
   --bg-navbar: rgba(18, 23, 22, 0.94);
   --bg-drawer: #18201e;
   --bg-backdrop: rgba(0, 0, 0, 0.74);
+  --bg-map-overlay: rgba(18, 23, 22, 0.56);
   --bg-footer: #0e1312;
 
   --color-primary: #2a6f68;

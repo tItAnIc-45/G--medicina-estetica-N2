@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Clock, HelpCircle, Mail, MapPin, Phone } from "lucide-react";
+import { ChevronDown, Clock, Hand, HelpCircle, Lock, Mail, MapPin, Phone } from "lucide-react";
 import { SocialLinks } from "@/components/SocialLinks";
 import { FAQ_ITEMS } from "@/data/faq";
 import { SITE_CONFIG } from "@/data/siteConfig";
@@ -9,6 +9,7 @@ import { SITE_CONFIG } from "@/data/siteConfig";
  */
 export function FaqLocation() {
   const [openFaqId, setOpenFaqId] = useState(FAQ_ITEMS[0]?.id || null);
+  const [isMapInteractive, setIsMapInteractive] = useState(false);
 
   const toggleFaq = (id) => {
     setOpenFaqId((current) => (current === id ? null : id));
@@ -111,8 +112,31 @@ export function FaqLocation() {
                     title="Mapa referencial de ubicación en Lima"
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
-                    className="location-map__iframe"
+                    className={`location-map__iframe ${
+                      isMapInteractive ? "location-map__iframe--active" : ""
+                    }`}
                   />
+                  {!isMapInteractive ? (
+                    <div className="location-map__overlay">
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--sm location-map__unlock-btn"
+                        onClick={() => setIsMapInteractive(true)}
+                      >
+                        <Hand size={15} aria-hidden="true" />
+                        Toca para interactuar con el mapa
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="location-map__lock-btn"
+                      onClick={() => setIsMapInteractive(false)}
+                    >
+                      <Lock size={13} aria-hidden="true" />
+                      Bloquear mapa
+                    </button>
+                  )}
                 </div>
                 {SITE_CONFIG.contact.mapReferenceNote ? (
                   <p className="location-map__note">

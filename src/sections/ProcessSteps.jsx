@@ -25,10 +25,19 @@ export function ProcessSteps() {
             <article key={item.step} className="step-card">
               <div className="step-card__top">
                 <span className="step-card__number">{item.step}</span>
-                <span className="badge badge--sage">{item.phase}</span>
+                <span className="badge badge--sage step-card__phase-desktop">
+                  {item.phase}
+                </span>
               </div>
-              <h3 className="step-card__title">{item.title}</h3>
-              <p className="step-card__desc">{item.description}</p>
+              <div className="step-card__content">
+                <div className="step-card__heading-row">
+                  <span className="badge badge--sage step-card__phase-mobile">
+                    {item.phase}
+                  </span>
+                  <h3 className="step-card__title">{item.title}</h3>
+                </div>
+                <p className="step-card__desc">{item.description}</p>
+              </div>
             </article>
           ))}
         </div>

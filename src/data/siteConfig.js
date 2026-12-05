@@ -142,6 +142,26 @@ export const SITE_CONFIG = {
       },
     ],
   },
+
+  complaintsBook: {
+    buttonLabel: "Libro de Reclamaciones (Demo)",
+    title: "Libro de Reclamaciones Virtual (Modo Demostración)",
+    badge: "Ley N.° 29571 — Código de Protección y Defensa del Consumidor",
+    sections: [
+      {
+        heading: "1. Carácter demostrativo (Nivel 2)",
+        body: "Esta web corresponde a una plantilla promocional interactiva de Nivel 2 en Modo Demostración. Actualmente no registra, almacena ni tramita reclamos o quejas reales.",
+      },
+      {
+        heading: "2. Implementación real en Perú (Ley N.° 29571)",
+        body: "En una clínica operativa en el Perú, este acceso dirige al Libro de Reclamaciones Virtual oficial del establecimiento de salud, con razón social, RUC, dirección física y código de hoja de reclamación conforme al D. S. N.° 011-2011-PCM.",
+      },
+      {
+        heading: "3. Datos referenciales de ejemplo",
+        body: "Razón social referencial: Ahri Clinic S.A.C. (Ejemplo) • RUC referencial: 20000000000 • Dirección ficticia: Av. Ejemplo Clínico 123, Of. 402 — Lima.",
+      },
+    ],
+  },
 };
 
 /**
