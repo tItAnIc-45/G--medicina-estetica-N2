@@ -12,6 +12,7 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
   const [openMobileSubmenu, setOpenMobileSubmenu] = useState(true);
   const [desktopDropdownOpen, setDesktopDropdownOpen] = useState(false);
 
+  const headerRef = useRef(null);
   const dropdownRef = useRef(null);
   const closeTimerRef = useRef(null);
   const hoverOpenedAtRef = useRef(0);
@@ -96,11 +97,22 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
       return;
     }
 
-    if (href) {
-      const target = document.querySelector(href);
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth" });
-      }
+    if (!href) return;
+
+    if (href === "#inicio") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const target = document.querySelector(href);
+    if (target) {
+      const headerHeight = headerRef.current?.offsetHeight || 70;
+      const offset = headerHeight + 12;
+      const targetTop = Math.max(
+        0,
+        target.getBoundingClientRect().top + window.scrollY - offset,
+      );
+      window.scrollTo({ top: targetTop, behavior: "smooth" });
     }
   };
 
@@ -110,7 +122,7 @@ export function Navbar({ theme, onToggleTheme, onNavigateCategory }) {
         <strong>{SITE_CONFIG.brand.demoBadge}</strong> — Contenido y datos de ejemplo editables
       </div>
 
-      <header className="navbar">
+      <header ref={headerRef} className="navbar">
         <div className="container navbar__inner">
           <a
             href="#inicio"

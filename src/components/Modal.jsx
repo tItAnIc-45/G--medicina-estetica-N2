@@ -4,7 +4,14 @@ import { X } from "lucide-react";
 /**
  * Modal accesible reutilizable con cierre por tecla Escape o clic en el fondo.
  */
-export function Modal({ isOpen, onClose, title, children, footer }) {
+export function Modal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  footer,
+  dialogClassName = "",
+}) {
   useEffect(() => {
     if (!isOpen) return undefined;
 
@@ -37,7 +44,7 @@ export function Modal({ isOpen, onClose, title, children, footer }) {
       }}
     >
       <div
-        className="modal-dialog"
+        className={`modal-dialog ${dialogClassName}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-heading"

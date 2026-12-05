@@ -230,7 +230,7 @@ export function TreatmentsCatalog({
                         onClick={() => setActiveTreatment(item)}
                       >
                         <Eye size={14} aria-hidden="true" />
-                        Ver detalles
+                        Detalles
                       </button>
                     </div>
                   </div>
@@ -245,6 +245,7 @@ export function TreatmentsCatalog({
         isOpen={Boolean(activeTreatment)}
         onClose={() => setActiveTreatment(null)}
         title={activeTreatment?.title || ""}
+        dialogClassName="modal-dialog--compact"
         footer={
           activeTreatment ? (
             <>

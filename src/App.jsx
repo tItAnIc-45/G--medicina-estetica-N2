@@ -15,6 +15,7 @@ export function App() {
   const [selectedCategory, setSelectedCategory] = useState("Todas");
   const [selectedObjective, setSelectedObjective] = useState("Todos");
   const [preselectedTreatment, setPreselectedTreatment] = useState("");
+  const [preselectionTrigger, setPreselectionTrigger] = useState(0);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -40,6 +41,7 @@ export function App() {
 
   const handleRequestEvaluation = (treatmentName) => {
     setPreselectedTreatment(treatmentName);
+    setPreselectionTrigger((count) => count + 1);
     const formSection = document.getElementById("evaluacion");
     if (formSection) {
       formSection.scrollIntoView({ behavior: "smooth" });
@@ -67,7 +69,10 @@ export function App() {
         <Promotions onRequestEvaluation={handleRequestEvaluation} />
         <MedicalStaff />
         <FaqLocation />
-        <EvaluationForm preselectedTreatment={preselectedTreatment} />
+        <EvaluationForm
+          preselectedTreatment={preselectedTreatment}
+          preselectionTrigger={preselectionTrigger}
+        />
       </main>
 
       <Footer />

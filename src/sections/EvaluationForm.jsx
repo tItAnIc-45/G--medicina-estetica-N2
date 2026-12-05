@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Info, ShieldAlert, Sparkles } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { SITE_CONFIG } from "@/data/siteConfig";
-import { TREATMENTS } from "@/data/treatments";
+import { PROMOTIONS, TREATMENTS } from "@/data/treatments";
 import { enviarSolicitudEvaluacion } from "@/services/emailService";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PERUVIAN_MOBILE_REGEX = /^9\d{8}$/;
 const SENSITIVE_MEDICAL_REGEX =
   /\b(alergia|alergias|diagnostico|diagnóstico|receta|medicamento|sintoma|síntoma|enfermedad|cirugia|cirugía|embarazo|tratamiento previo)\b/i;
+
+const PACKAGE_PREFIX = "Paquete: ";
 
 const FIELD_ORDER = [
   ["fullName", "eval-fullName"],
@@ -20,10 +22,9 @@ const FIELD_ORDER = [
   ["privacyAccepted", "eval-privacyAccepted"],
 ];
 
-const TREATMENT_GROUPS = ["Facial", "Corporal", "Láser"].map((category) => ({
-  category,
-  items: TREATMENTS.filter((item) => item.category === category),
-}));
+function getPackageOptionValue(promo) {
+  return `${PACKAGE_PREFIX}${promo.title} (${promo.price})`;
+}
 
 function getTodayLocalISO() {
   const now = new Date();
@@ -68,7 +69,7 @@ function getAvailableSlotsForDate(isoDate, todayLocalISO) {
  * Formulario de Solicitud de Evaluación conectado a EmailJS (Nivel 2 + Ley N.° 29733).
  * Solicita únicamente datos mínimos de contacto sin recopilar información clínica sensible.
  */
-export function EvaluationForm({ preselectedTreatment }) {
+export function EvaluationForm({ preselectedTreatment, preselectionTrigger = 0 }) {
   const todayLocalISO = getTodayLocalISO();
 
   const [formData, setFormData] = useState({
@@ -104,7 +105,7 @@ export function EvaluationForm({ preselectedTreatment }) {
         return next;
       });
     }
-  }, [preselectedTreatment]);
+  }, [preselectedTreatment, preselectionTrigger]);
 
   const parsedPreferredDate = parseLocalDate(formData.preferredDate);
   const isPastDate = Boolean(
@@ -291,6 +292,10 @@ export function EvaluationForm({ preselectedTreatment }) {
   };
 
   const errorCount = Object.keys(errors).length;
+  const isPackageSelected = formData.treatment.startsWith(PACKAGE_PREFIX);
+  const selectedBannerLabel = isPackageSelected
+    ? formData.treatment.slice(PACKAGE_PREFIX.length).replace(/\s*\([^)]*\)$/, "")
+    : formData.treatment;
 
   return (
     <section id="evaluacion" className="section">
@@ -325,8 +330,10 @@ export function EvaluationForm({ preselectedTreatment }) {
                     <span className="preselected-banner__text">
                       <Sparkles size={15} aria-hidden="true" />
                       <span>
-                        Tratamiento preseleccionado:{" "}
-                        <strong>{formData.treatment}</strong>
+                        {isPackageSelected
+                          ? "Paquete preseleccionado:"
+                          : "Tratamiento preseleccionado:"}{" "}
+                        <strong>{selectedBannerLabel}</strong>
                       </span>
                     </span>
                     <button
@@ -454,19 +461,25 @@ export function EvaluationForm({ preselectedTreatment }) {
                     aria-invalid={Boolean(errors.treatment)}
                   >
                     <option value="">Selecciona una opción</option>
-                    {TREATMENT_GROUPS.map((group) => (
-                      <optgroup key={group.category} label={group.category}>
-                        {group.items.map((item) => (
-                          <option key={item.id} value={item.title}>
-                            {item.title}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                    <optgroup label="General">
+                    <optgroup label="Tratamientos individuales">
+                      {TREATMENTS.map((item) => (
+                        <option key={item.id} value={item.title}>
+                          {item.title} ({item.category})
+                        </option>
+                      ))}
                       <option value="Orientación médica general">
                         Orientación médica general
                       </option>
+                    </optgroup>
+                    <optgroup label="Paquetes y promociones">
+                      {PROMOTIONS.map((promo) => {
+                        const packageValue = getPackageOptionValue(promo);
+                        return (
+                          <option key={promo.id} value={packageValue}>
+                            {packageValue}
+                          </option>
+                        );
+                      })}
                     </optgroup>
                   </select>
                   {errors.treatment ? (
