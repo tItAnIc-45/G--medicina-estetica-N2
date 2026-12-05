@@ -1,4 +1,5 @@
 import { BrandMark } from "@/components/BrandMark";
+import { SocialLinks } from "@/components/SocialLinks";
 import { SITE_CONFIG } from "@/data/siteConfig";
 
 /**
@@ -36,6 +37,7 @@ export function Footer() {
               <strong>Correo ({SITE_CONFIG.contact.dataDisclaimer}):</strong>{" "}
               {SITE_CONFIG.contact.email}
             </p>
+            <SocialLinks variant="footer" />
           </div>
 
           <div>
@@ -66,7 +68,7 @@ export function Footer() {
 
         <div className="footer__bottom">
           <span>
-            {SITE_CONFIG.brand.name} — Plantilla comercial Nivel 1 (Web Promocional).
+            {SITE_CONFIG.brand.name} — Plantilla comercial Nivel 2 (Web Promocional Interactiva).
           </span>
           <span>
             Nota: No almacena historias clínicas ni confirma citas automáticamente.

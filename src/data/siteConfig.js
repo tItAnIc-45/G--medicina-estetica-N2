@@ -1,5 +1,5 @@
 /**
- * Configuración centralizada de la plantilla (Nivel 1 - Web Promocional).
+ * Configuración centralizada de la plantilla (Nivel 2 - Web Promocional Interactiva).
  * Edita este archivo para personalizar marca, datos de ejemplo, horarios y textos legales.
  */
 export const SITE_CONFIG = {
@@ -7,9 +7,9 @@ export const SITE_CONFIG = {
     name: "Ahri Clinic",
     shortName: "Ahri Clinic",
     tagline: "Medicina Estética & Láser",
-    demoBadge: "Plantilla Demo • Nivel 1 Personalizable",
+    demoBadge: "Plantilla Demo • Nivel 2 Personalizable",
     demoNotice:
-      "Sitio de demostración comercial (Nivel 1). Los nombres, direcciones, teléfonos, precios y registros médicos mostrados son ficticios y deben reemplazarse antes de publicar.",
+      "Sitio de demostración comercial (Nivel 2). Los nombres, direcciones, teléfonos, precios y registros médicos mostrados son ficticios y deben reemplazarse antes de publicar.",
   },
 
   contact: {
@@ -25,6 +25,26 @@ export const SITE_CONFIG = {
       "https://www.openstreetmap.org/export/embed.html?bbox=-77.0420%2C-12.1290%2C-77.0180%2C-12.1110&layer=mapnik&marker=-12.1200%2C-77.0300",
     mapReferenceNote:
       "Ubicación referencial de demostración en Lima. Reemplaza las coordenadas o el enlace del mapa por la dirección real de tu consultorio.",
+    socialLinks: [
+      {
+        id: "instagram",
+        label: "Instagram",
+        handle: "@ahriclinic.demo",
+        url: "https://example.com/ahriclinic-instagram",
+      },
+      {
+        id: "facebook",
+        label: "Facebook",
+        handle: "@ahriclinic.demo",
+        url: "https://example.com/ahriclinic-facebook",
+      },
+      {
+        id: "tiktok",
+        label: "TikTok",
+        handle: "@ahriclinic.demo",
+        url: "https://example.com/ahriclinic-tiktok",
+      },
+    ],
     dataDisclaimer: "Dato de ejemplo",
   },
 
@@ -105,12 +125,12 @@ export const SITE_CONFIG = {
     updatedLabel: "Texto modelo referencial — Personalizar con razón social real",
     sections: [
       {
-        heading: "1. Carácter demostrativo del sitio",
-        body: "Esta web corresponde a una plantilla promocional de Nivel 1 en Modo Demostración. Ningún dato ingresado en el formulario se envía a servidores externos, bases de datos ni terceros.",
+        heading: "1. Carácter demostrativo y envío de correo (Nivel 2)",
+        body: "Esta web corresponde a una plantilla promocional interactiva de Nivel 2 en Modo Demostración. Los datos mínimos ingresados en el formulario se transmiten mediante un servicio externo de correo (EmailJS) exclusivamente con fines de demostración y seguimiento informativo, sin almacenar historiales clínicos ni bases de datos médicas.",
       },
       {
         heading: "2. Finalidad prevista en implementación real (Ley N.° 29733)",
-        body: "Cuando el titular de la clínica conecte un servicio de contacto propio, los datos mínimos solicitados (nombre completo, teléfono, correo, tratamiento de interés y franja horaria) deberán emplearse exclusivamente para coordinar una evaluación médica informativa, conforme a la Ley N.° 29733 (Ley de Protección de Datos Personales del Perú) y su reglamento.",
+        body: "En una implementación clínica real, los datos mínimos solicitados (nombre completo, teléfono, correo, tratamiento de interés, fecha y franja horaria) deberán emplearse exclusivamente para coordinar una evaluación médica informativa, conforme a la Ley N.° 29733 (Ley de Protección de Datos Personales del Perú) y su reglamento.",
       },
       {
         heading: "3. Principio de minimización de datos sensibles",
